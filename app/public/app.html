@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL-Labor</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/vendor/codemirror/lib/codemirror.css">
+<link rel="stylesheet" href="/vendor/codemirror/addon/hint/show-hint.css">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/workspace.css">
+<link rel="stylesheet" href="/css/learn.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/"><span class="logo">SQL</span><span>SQL-Labor<small>Lernfeld 5 · Datenbanken</small></span></a>
+  <nav class="nav" id="nav"></nav>
+  <div class="userbox">
+    <button class="btn ghost small team-btn" id="teamBtn" title="Teamarbeit: Einladungen und gemeinsame Datenbanken">👥 <span class="tb-label">Team</span><span class="dot-badge hidden" id="teamBadge"></span></button>
+    <button class="btn ghost icon" id="themeBtn" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+    <a class="btn ghost small" href="#/konto" id="userLink"><span class="avatar" id="avatar">?</span><span id="userName"></span></a>
+    <button class="btn small" id="logoutBtn">Abmelden</button>
+  </div>
+</header>
+<main id="view"></main>
+<div class="toast-wrap" id="toasts"></div>
+<script src="/js/theme.js"></script>
+<script src="/vendor/codemirror/lib/codemirror.js"></script>
+<script src="/vendor/codemirror/mode/sql/sql.js"></script>
+<script src="/vendor/codemirror/addon/hint/show-hint.js"></script>
+<script src="/vendor/codemirror/addon/hint/sql-hint.js"></script>
+<script src="/vendor/codemirror/addon/edit/matchbrackets.js"></script>
+<script src="/vendor/codemirror/addon/comment/comment.js"></script>
+<script src="/js/ot.js"></script>
+<script src="/js/live.js"></script>
+<script src="/js/app.js"></script>
+<script src="/js/workspace.js"></script>
+<script src="/js/learn.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

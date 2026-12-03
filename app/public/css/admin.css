@@ -1,0 +1,86 @@
+/* SQL-Labor – Bereich fuer Lehrkraefte und Admin (nur CSS-Variablen aus app.css, hell/dunkel) */
+.small { font-size: 12.5px; }
+.check { margin: 0; display: inline-flex; gap: 7px; align-items: center; font-weight: 500; font-size: 14px; cursor: pointer; }
+.page.wide { max-width: 1400px; }
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+h3.sec { margin: 22px 0 10px; font-size: 16px; }
+.pad-s { padding: 10px 14px; margin-bottom: 12px; }
+
+/* Online-Punkt */
+.dot-on { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--line); vertical-align: middle; flex: none; }
+.dot-on.on { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+h1 .dot-on { width: 12px; height: 12px; margin-right: 4px; vertical-align: 4px; }
+
+/* Person mit Farbe */
+.uchip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.uchip code { color: var(--muted); font-size: 12px; }
+.uchip-sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+
+/* Herkunft im Verlauf */
+.src-wrap { display: inline-flex; gap: 4px; flex-wrap: wrap; cursor: help; }
+.badge.src { font-weight: 600; }
+.badge.src.typed { background: var(--ok-soft); color: var(--ok); }
+.badge.src.warn { background: var(--warn-soft); color: var(--warn); outline: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); }
+.badge.src.app { background: var(--accent-soft); color: var(--accent); }
+.badge.src.team { background: color-mix(in srgb, var(--accent-2) 14%, var(--panel)); color: var(--accent-2); }
+
+/* Anteil pro Person */
+.abar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--bg-2); gap: 2px; }
+.abar span { display: block; height: 100%; min-width: 3px; }
+.alegend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: 13px; }
+.alegend > span { display: inline-flex; align-items: center; gap: 6px; }
+.alegend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+/* Tabellen kompakt */
+table.list.compact th, table.list.compact td { padding: 7px 12px; }
+table.list .actions-cell { white-space: nowrap; text-align: right; }
+table.list .actions-cell .btn { margin-left: 4px; }
+
+/* SuS-Detail: Datenbanken / Editor & Team */
+.snaps { margin-top: 12px; }
+.snap-list summary { cursor: pointer; font-weight: 600; color: var(--muted); font-size: 13.5px; }
+.snap-list table { margin-top: 6px; font-size: 13px; }
+.doc-card { margin-bottom: 12px; }
+.doc-prev { margin: 10px 0 0; padding: 10px 12px; background: var(--code-bg); color: var(--code-text); border-radius: 9px; font-size: 12.5px;
+  white-space: pre-wrap; word-break: break-word; max-height: 9.5em; overflow: hidden; }
+
+/* Teamarbeit-Uebersicht */
+.team-card { margin-bottom: 16px; overflow: hidden; }
+.team-card.closed { opacity: .82; }
+.team-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.team-head h3 { margin: 0; font-size: 16px; }
+.team-docs { padding: 12px 16px 14px; border-top: 1px solid var(--line); display: grid; gap: 14px; }
+.team-doc + .team-doc { padding-top: 12px; border-top: 1px dashed var(--line); }
+
+/* Editor live ansehen */
+.lv-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 14px; margin: 14px 0 12px; }
+.lv-bar .btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.pres { display: inline-flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.lv-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: stretch; }
+.lv-editor { overflow: hidden; min-height: 300px; }
+.lv-editor .CodeMirror { height: 62vh; min-height: 300px; font-family: var(--mono); font-size: 14.5px; background: var(--panel); color: var(--text); }
+.lv-editor .CodeMirror-cursors { display: none; }
+.lv-editor .rcursor { position: relative; border-left: 2px solid; margin-left: -1px; margin-right: -1px; }
+.lv-editor .rcursor-label { position: absolute; top: -1.35em; left: -2px; font: 600 10.5px var(--sans); color: #fff; padding: 0 4px; border-radius: 3px 3px 3px 0; white-space: nowrap; pointer-events: none; z-index: 3; }
+.lv-side { display: flex; flex-direction: column; min-height: 0; max-height: calc(62vh + 2px); overflow: hidden; }
+.lv-side-head { display: flex; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.ver-list { overflow: auto; flex: 1; padding: 6px; }
+.ver { all: unset; box-sizing: border-box; display: block; width: 100%; cursor: pointer; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+.ver:hover { background: var(--bg-2); }
+.ver.active { background: var(--accent-soft); }
+.ver-t { display: block; font-weight: 700; }
+.ver-r { display: block; color: var(--muted); font-size: 12px; }
+.ver-a { display: flex; gap: 4px; align-items: center; margin-top: 3px; font-size: 12px; }
+.ver-a i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.ver-a .muted { margin-left: auto; }
+pre.authored { margin: 12px 0 0; padding: 12px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px;
+  white-space: pre-wrap; word-break: break-word; max-height: 60vh; overflow: auto; color: var(--text); }
+pre.authored .aseg { border-bottom: 2px solid transparent; border-radius: 2px; }
+
+@media (max-width: 900px) {
+  .lv-grid { grid-template-columns: 1fr; }
+  .lv-side { max-height: 320px; }
+  .split { grid-template-columns: 1fr; }
+}
+@media print { .no-print, .topbar { display: none !important; } }
+.team-card td:first-child, table.list td:first-child .uchip { white-space: nowrap; }

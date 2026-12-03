@@ -1,0 +1,92 @@
+# SQL-Labor – Traefik (HTTPS) + MariaDB + Lern-App
+# Werte kommen aus der Datei .env (legt install.sh an).
+name: sqllabor
+
+services:
+  traefik:
+    image: traefik:v3
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=sqllabor_web
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.le.acme.httpchallenge=true
+      - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
+      - --log.level=WARN
+      - --accesslog=false
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./letsencrypt:/letsencrypt
+    networks:
+      - web
+
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-name-resolve
+      - --local-infile=0
+      - --max-connections=400
+      - --max-allowed-packet=16M
+      - --default-time-zone=+00:00
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks:
+      - internal   # NICHT von aussen erreichbar
+
+  app:
+    build: ./app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      ADMIN_USER: ${ADMIN_USER:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SITE_NAME: ${SITE_NAME:-SQL-Labor LF5}
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "1"
+      MAX_STATEMENT_TIME: ${MAX_STATEMENT_TIME:-10}
+      MAX_RESULT_ROWS: ${MAX_RESULT_ROWS:-1000}
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.sqllabor.rule=Host(`${DOMAIN}`)
+      - traefik.http.routers.sqllabor.entrypoints=websecure
+      - traefik.http.routers.sqllabor.tls.certresolver=le
+      - traefik.http.routers.sqllabor.middlewares=sqllabor-sec
+      - traefik.http.middlewares.sqllabor-sec.headers.stsSeconds=31536000
+      - traefik.http.middlewares.sqllabor-sec.headers.stsIncludeSubdomains=false
+      - traefik.http.services.sqllabor.loadbalancer.server.port=3000
+    networks:
+      - web
+      - internal
+
+networks:
+  web:
+  internal:
+    internal: true
+
+volumes:
+  db-data:
