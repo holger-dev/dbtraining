@@ -40,6 +40,8 @@ if [ ! -f "$SRC_DIR/docker-compose.yml" ] || [ ! -d "$SRC_DIR/app" ]; then
 fi
 
 # ---------------------------------------------------------------- Eingaben
+# Liest einen Wert aus einer .env-Datei (ohne sie auszufuehren), entfernt umschliessende Anfuehrungszeichen.
+env_get() { sed -n "s/^$1=//p" "$2" | tail -n1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"; }
 EXISTING_ENV="$APP_DIR/.env"
 NEW_VERSION=$(cat "$SRC_DIR/VERSION" 2>/dev/null || echo unbekannt)
 OLD_VERSION=$(cat "$APP_DIR/VERSION" 2>/dev/null || echo "1.0.0")
@@ -48,8 +50,12 @@ c_info "SQL-Labor Version $NEW_VERSION"
 if [ -f "$EXISTING_ENV" ]; then
   c_info "Bestehende Installation gefunden (Version $OLD_VERSION) – Update auf $NEW_VERSION."
   c_info "Passwörter, Konten und alle Datenbanken der SuS bleiben erhalten. Vorher wird ein Backup angelegt."
-  # shellcheck disable=SC1090
-  set -a; . "$EXISTING_ENV"; set +a
+  # .env nicht per "source" lesen: Werte mit Leerzeichen (z. B. SITE_NAME=SQL-Labor LF5) wuerden als Befehl laufen.
+  DOMAIN=$(env_get DOMAIN "$EXISTING_ENV"); DOMAIN=${DOMAIN:-$DEFAULT_DOMAIN}
+  ACME_EMAIL=$(env_get ACME_EMAIL "$EXISTING_ENV")
+  DB_ROOT_PASSWORD=$(env_get DB_ROOT_PASSWORD "$EXISTING_ENV")
+  ADMIN_USER=$(env_get ADMIN_USER "$EXISTING_ENV"); ADMIN_USER=${ADMIN_USER:-admin}
+  [ -n "$DB_ROOT_PASSWORD" ] || { c_err "DB_ROOT_PASSWORD fehlt in $EXISTING_ENV – Update abgebrochen, nichts verändert."; exit 1; }
   # ---- Sicherheits-Backup vor dem Update (alle Datenbanken inkl. Konten und Rechte)
   if [ -d "$APP_DIR" ] && command -v docker >/dev/null 2>&1 && (cd "$APP_DIR" && docker compose ps --status running db 2>/dev/null | grep -q db); then
     mkdir -p "$APP_DIR/backups"; chmod 700 "$APP_DIR/backups"
@@ -130,7 +136,7 @@ DB_ROOT_PASSWORD=${DB_ROOT_PASSWORD}
 ADMIN_USER=${ADMIN_USER}
 # Nur beim allerersten Start benutzt, um das Admin-Konto anzulegen:
 ADMIN_PASSWORD=${NEW_ADMIN_PW}
-SITE_NAME=SQL-Labor LF5
+SITE_NAME="SQL-Labor LF5"
 # Grenzen für SuS
 MAX_STATEMENT_TIME=10
 MAX_RESULT_ROWS=1000
@@ -169,7 +175,7 @@ cat > /usr/local/bin/sql-labor-backup <<'EOF'
 # Taegliches Backup aller Datenbanken (inkl. SuS-Datenbanken und Konten), 14 Tage aufbewahrt.
 set -euo pipefail
 cd /opt/sql-labor
-set -a; . ./.env; set +a
+DB_ROOT_PASSWORD=$(sed -n 's/^DB_ROOT_PASSWORD=//p' .env | tail -n1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")
 TS=$(date +%F_%H%M)
 docker compose exec -T -e MYSQL_PWD="$DB_ROOT_PASSWORD" db \
   mariadb-dump -uroot --all-databases --single-transaction --routines --triggers --events \
