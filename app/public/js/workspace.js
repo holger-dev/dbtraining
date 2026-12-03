@@ -1,6 +1,7 @@
 /* SQL-Labor – Arbeitsplatz: SQL-Editor mit Live-Tabs, Teamarbeit, Versionen, Layout, Tour und Tutorial */
 (function () {
   'use strict';
+  const I = window.Icons.ic;
   const { $, esc, api, toast, modal, confirmBox, fmtBytes, fmtTime, renderRun, state, setNav, navItems, routes } = window.SQLLabor;
   const view = window.SQLLabor.view;
   const Live = window.Live;
@@ -27,17 +28,9 @@
   ];
 
   const ICON = {
-    side: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>',
-    swap: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg>',
-    below: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 12h18"/></svg>',
-    right: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>',
-    reset: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
-    snap: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
-    team: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.6c2.7.1 4.6 1.9 5.3 5"/></svg>',
-    book: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/></svg>',
-    clock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-    pen: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
-    trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+    side: I('side', 18), swap: I('swap', 18), below: I('below', 18), right: I('right', 18), reset: I('reset', 18),
+    snap: I('snap', 15), team: I('team', 15), book: I('book', 18), clock: I('versions', 18), pen: I('pen', 18), trash: I('trash', 15),
+    split: I('columns', 18),
   };
 
   async function refreshDbs() {
@@ -65,14 +58,14 @@
     if (!list) return;
     const own = state.dbs.filter(d => !d.owner), shared = state.dbs.filter(d => d.owner);
     const item = d => {
-      const team = d.owner ? `<span class="dbsub">👥 von ${esc(d.owner.vorname)}</span>` : (d.members && d.members.length ? `<span class="dbsub">👥 ${d.members.map(m => esc(m.vorname)).join(', ')}</span>` : '');
+      const team = d.owner ? `<span class="dbsub">${I('team', 12)} von ${esc(d.owner.vorname)}</span>` : (d.members && d.members.length ? `<span class="dbsub">${I('team', 12)} ${d.members.map(m => esc(m.vorname)).join(', ')}</span>` : '');
       return `<div class="dbitem ${d.name === state.db ? 'active' : ''} ${d.owner ? 'shared' : ''}">
         <button class="dbpick" data-db="${esc(d.name)}" title="Auswählen"><span class="dbn">${esc(d.name)}</span>${team}</button><span class="cnt" title="Tabellen">${d.tables}</span>
         <span class="dbacts"><button class="dbact" data-share="${esc(d.name)}" title="${d.owner ? 'Team anzeigen' : 'Mit anderen teilen'}" aria-label="Teilen">${ICON.team}</button>
         <button class="dbact" data-snap="${esc(d.name)}" title="Sicherungspunkte" aria-label="Sicherungspunkte">${ICON.snap}</button>
         ${d.owner ? '' : `<button class="dbact del" data-del="${esc(d.name)}" title="Datenbank löschen" aria-label="Datenbank ${esc(d.name)} löschen">${ICON.trash}</button>`}</span></div>`;
     };
-    list.innerHTML = (own.length ? own.map(item).join('') : '<div class="empty" style="padding:8px">Keine eigene Datenbank – lege mit „＋ Neu“ eine an.</div>') +
+    list.innerHTML = (own.length ? own.map(item).join('') : '<div class="empty" style="padding:8px">Keine eigene Datenbank – lege mit „Neu“ eine an.</div>') +
       (shared.length ? '<div class="dbgroup">Geteilt mit mir</div>' + shared.map(item).join('') : '');
     list.querySelectorAll('.dbpick').forEach(b => b.addEventListener('click', () => selectDb(b.dataset.db)));
     list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); dropDb(b.dataset.del); }));
@@ -88,7 +81,7 @@
     }
     body.innerHTML = state.schema.map(t => `
       <div class="tree-table">
-        <button data-t="${esc(t.name)}" title="Klick: Spalten zeigen · Doppelklick: SELECT einfügen"><span class="tico">${t.view ? '👁' : '▦'}</span>${esc(t.name)}<span class="cnt">${t.rows === null ? '' : '~' + t.rows}</span></button>
+        <button data-t="${esc(t.name)}" title="Klick: Spalten zeigen · Doppelklick: SELECT einfügen"><span class="tico">${t.view ? I('view', 14) : I('table', 14)}</span>${esc(t.name)}<span class="cnt">${t.rows === null ? '' : '~' + t.rows}</span></button>
         <ul class="${lsGet('open:' + t.name, '0') === '1' ? '' : 'hidden'}">${t.columns.map(c => `<li>${c.pk ? '<span class="key pk">PK</span>' : ''}${c.fk ? `<span class="key fk" title="→ ${esc(c.fk)}">FK</span>` : ''}<span>${esc(c.name)}</span><span class="t">${esc(c.type)}</span></li>`).join('')}</ul>
       </div>`).join('');
     body.querySelectorAll('.tree-table > button').forEach(b => {
@@ -139,6 +132,7 @@
     state.live.want(tabsState.list);
     const saved = Number(lsGet('activeDoc', 0));
     if (!tabsState.list.includes(tabsState.active)) tabsState.active = tabsState.list.includes(saved) ? saved : tabsState.list[0];
+    syncPanes();
   }
 
   function welcomeHtml() {
@@ -146,8 +140,13 @@
       Schreibe oben SQL und drücke ${kbd(K.mod, K.enter)}. Mehrere Anweisungen trennst du mit <code>;</code>.<br>
       Deine Datenbanken heißen immer <code>${esc(state.me.username)}_…</code> – neu hier? Starte das <a href="#" data-tut>Tutorial</a>,
       öffne das <a href="#" data-learn>Lernmaterial neben dem Editor</a> oder lade eine <a href="#/beispiele">Beispiel-Datenbank</a> (z. B. den Streamingdienst FlixBox).
-      Mit 👥 arbeitest du mit anderen zusammen an einer Datenbank.</div>`;
+      Mit ${I('team', 13)} arbeitest du mit anderen zusammen an einer Datenbank.</div>`;
   }
+  // Name anzeigen; den Benutzernamen nur, wenn er sich vom Vornamen unterscheidet (z. B. anna2)
+  const nameKey = v => String(v || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const whoName = u => esc(u.vorname) + (u.username && nameKey(u.vorname) !== u.username ? ` <span class="muted small">(${esc(u.username)})</span>` : '');
+  const roleBadge = u => u.role === 'teacher' ? ' <span class="badge acc">Lehrkraft</span>' : (u.role === 'admin' ? ' <span class="badge acc">Admin</span>' : '');
   const avatar = (u, cls) => `<span class="av ${cls || ''}" style="background:${Live.colorFor(u.username)}" title="${esc(u.vorname)} (${esc(u.username)})">${esc((u.vorname || '?').slice(0, 1).toUpperCase())}</span>`;
 
   function renderTabs() {
@@ -156,12 +155,13 @@
       const d = liveDoc(id); if (!d) return '';
       const others = d.users.filter(u => u.username !== state.me.username);
       const closable = tabsState.list.length > 1 || !d.meta.mine;
-      return `<div class="qtab ${id === tabsState.active ? 'active' : ''} ${d.meta.shared ? 'shared' : ''}" draggable="true" data-id="${id}"
+      const inOther = split.on && split.panes.some((p, i) => i !== split.focus && p.id === id);
+      return `<div class="qtab ${id === tabsState.active ? 'active' : ''} ${inOther ? 'inpane' : ''} ${d.meta.shared ? 'shared' : ''}" draggable="true" data-id="${id}"
           title="${d.meta.shared ? `Gemeinsamer Tab (${esc(d.meta.db)}) · ` : ''}Doppelklick: umbenennen · Ziehen: verschieben">
-        ${d.meta.shared ? '<span class="qico">👥</span>' : ''}<span class="qn">${esc(d.meta.name)}</span>
+        ${d.meta.shared ? `<span class="qico">${I('team', 13)}</span>` : ''}<span class="qn">${esc(d.meta.name)}</span>
         ${others.length ? `<span class="qav">${others.slice(0, 3).map(u => avatar(u, 'xs')).join('')}</span>` : ''}
-        ${closable ? `<button class="qx" data-x="${id}" title="${d.meta.mine ? 'Tab schließen' : 'Tab ausblenden'}" aria-label="Tab schließen">×</button>` : ''}</div>`;
-    }).join('') + `<button class="qadd" id="qadd" title="Neuer Tab (${IS_MAC ? '⌥T' : 'Alt+T'})" aria-label="Neuer Tab">＋</button>`;
+        ${closable ? `<button class="qx" data-x="${id}" title="${d.meta.mine ? 'Tab schließen' : 'Tab ausblenden'}" aria-label="Tab schließen">${I('x', 13)}</button>` : ''}</div>`;
+    }).join('') + `<button class="qadd" id="qadd" title="Neuer Tab (${IS_MAC ? '⌥T' : 'Alt+T'})" aria-label="Neuer Tab">${I('plus')}</button>`;
     bar.querySelectorAll('.qtab').forEach(el => {
       const id = Number(el.dataset.id);
       el.addEventListener('click', e => { if (!e.target.closest('.qx')) switchTab(id); });
@@ -189,7 +189,7 @@
     const d = activeTab();
     const others = d ? d.users.filter(u => u.username !== state.me.username) : [];
     const staff = others.filter(u => u.role === 'admin' || u.role === 'teacher');
-    el.innerHTML = others.length ? `${others.map(u => avatar(u)).join('')}<span class="muted">${others.length === 1 ? esc(others[0].vorname) + ' ist hier' : others.length + ' sind hier'}${staff.length ? ' · 👁 Lehrkraft schaut zu' : ''}</span>` : '';
+    el.innerHTML = others.length ? `${others.map(u => avatar(u)).join('')}<span class="muted">${others.length === 1 ? esc(others[0].vorname) + ' ist hier' : others.length + ' sind hier'}${staff.length ? ' · ' + I('eye', 13) + ' Lehrkraft schaut zu' : ''}</span>` : '';
     const shared = d && d.meta.shared;
     $('#authBtn').classList.toggle('hidden', !shared);
     $('#authBtn').classList.toggle('on', !!(d && d.authorMarks));
@@ -197,9 +197,14 @@
 
   async function switchTab(id) {
     const d = liveDoc(id); if (!d || !state.editor) return;
+    if (split.on) {
+      const o = 1 - split.focus;
+      if (split.panes[o].id === id && split.panes[o].ed.getDoc() === d.cm) return focusPane(o);
+    }
     const same = id === tabsState.active && state.editor.getDoc() === d.cm;
     tabsState.active = id; lsSet('activeDoc', String(id));
     if (!same) state.editor.swapDoc(d.cm);
+    if (split.on) { split.panes[split.focus].id = id; saveSplit(); renderPaneHeads(); }
     $('#resOut').innerHTML = tabsState.results[id] || welcomeHtml();
     bindWelcome();
     renderTabs();
@@ -232,12 +237,12 @@
     const d = liveDoc(id); if (!d) return;
     if (!d.meta.mine) {
       const hidden = lsJson('hiddenDocs', []); hidden.push(id); lsSet('hiddenDocs', JSON.stringify(hidden));
-      toast('Team-Tab ausgeblendet. Über 👥 Team kannst du ihn wieder einblenden.');
+      toast('Team-Tab ausgeblendet. Über „Team“ kannst du ihn wieder einblenden.');
     } else {
       const text = d.cm.getValue();
       const extra = d.meta.shared ? ' Er wird auch für alle im Team gelöscht.' : '';
       if (text.trim().length > 40 || d.meta.shared) {
-        const ok = await confirmBox('Tab löschen?', `Der Tab „${esc(d.meta.name)}“ wird mit seinem SQL-Text gelöscht.${extra} Ältere Stände findest du vorher unter 🕘 Versionen.`, 'Löschen', true);
+        const ok = await confirmBox('Tab löschen?', `Der Tab „${esc(d.meta.name)}“ wird mit seinem SQL-Text gelöscht.${extra} Ältere Stände findest du vorher unter „Versionen“.`, 'Löschen', true);
         if (!ok) return;
       }
       try { await api('POST', `/api/docs/${id}/delete`, {}); } catch (e) { toast(e.message, 'err'); return; }
@@ -246,7 +251,8 @@
     const i = tabsState.list.indexOf(id);
     tabsState.list = tabsState.list.filter(x => x !== id); tabOrderSave(); state.live.unwant([id]);
     delete tabsState.results[id];
-    if (!tabsState.list.length) { await newTab(); return; }
+    if (!tabsState.list.length) { if (split.on) closeSplit(); await newTab(); return; }
+    if (paneRelease(id)) { await switchTab(tabsState.active); return; }
     if (tabsState.active === id) await switchTab(tabsState.list[Math.max(0, i - 1)]); else renderTabs();
   }
   function renameTab(id) {
@@ -274,7 +280,7 @@
     L.on('meta', ev => { const d = liveDoc(ev.doc); if (d) { d.meta.name = ev.name; d.meta.db = ev.db; d.meta.shared = ev.shared; renderTabs(); } });
     L.on('presence', ev => { if (ev.doc === tabsState.active || tabsState.list.includes(ev.doc)) renderTabs(); });
     L.on('error', msg => toast(msg, 'err'));
-    L.on('invite', ev => { refreshTeamBadge(); toast(`👥 ${ev.from} lädt dich zur Datenbank ${ev.db} ein. Öffne „Team“ oben rechts.`, 'ok'); });
+    L.on('invite', ev => { refreshTeamBadge(); toast(`${ev.from} lädt dich zur Datenbank ${ev.db} ein. Öffne „Team“ oben rechts.`, 'ok'); });
     L.on('shares', () => { refreshTeamBadge(); if ($('#dblist')) refreshDbs().then(renderSidebar); });
     L.on('dbchange', ev => {
       clearTimeout(dbTimer);
@@ -294,7 +300,9 @@
   window.SQLLabor.onInit.push(() => initLive());
   // Editor vor jedem Seitenwechsel vom Dokument loesen (ein CodeMirror.Doc darf nur an einem Editor haengen)
   window.SQLLabor.beforeRoute.push(() => {
+    for (const p of split.panes) { try { p.ed.swapDoc(CodeMirror.Doc('')); } catch (e) { /* egal */ } }
     if (state.editor) { try { state.editor.swapDoc(CodeMirror.Doc('')); } catch (e) { /* egal */ } }
+    split.on = false; split.panes = []; split.focus = 0;
     if (learnPane) { try { learnPane.destroy(); } catch (e) { /* egal */ } learnPane = null; }
     const t = $('#tut'); if (t && !location.hash.startsWith('#/sql')) t.remove();
   });
@@ -313,7 +321,7 @@
     const s = await api('GET', '/api/shares');
     const hidden = lsJson('hiddenDocs', []);
     const hiddenDocs = hidden.map(id => liveDoc(id)).filter(Boolean);
-    modal(`<h2>👥 Teamarbeit</h2>
+    modal(`<h2>${I('team', 22)} Teamarbeit</h2>
       <p class="muted">Teile eine deiner Datenbanken mit anderen: Alle im Team können darin SQL ausführen und in gemeinsamen Tabs live zusammen schreiben. Deine Lehrkraft sieht, wer wen eingeladen hat und wer was gemacht hat.</p>
       ${s.incoming.length ? `<h3>Einladungen</h3>${s.incoming.map(i => `<div class="team-row"><span>${avatar(i)} <b>${esc(i.vorname)}</b> lädt dich zu <code>${esc(i.db_name)}</code> ein</span><span class="spacer"></span>
         <button class="btn small primary" data-acc="${i.id}">Annehmen</button><button class="btn small" data-dec="${i.id}">Ablehnen</button></div>`).join('')}` : ''}
@@ -322,8 +330,8 @@
         <button class="btn small" data-open="${esc(t.db_name)}">Öffnen</button><button class="btn small danger" data-leave="${t.id}">Verlassen</button></div>`).join('') : '<p class="muted">Du bist noch in keinem fremden Team.</p>'}
       <h3>Meine geteilten Datenbanken</h3>
       ${s.outgoing.length ? s.outgoing.map(o => `<div class="team-row"><span><code>${esc(o.db_name)}</code> → ${avatar(o)} ${esc(o.vorname)} <span class="badge ${o.status === 'accepted' ? 'ok' : ''}">${o.status === 'accepted' ? 'im Team' : 'eingeladen'}</span></span><span class="spacer"></span>
-        <button class="btn small danger" data-rm="${o.id}">Entfernen</button></div>`).join('') : '<p class="muted">Noch nichts geteilt. Im SQL-Labor findest du an jeder Datenbank links das 👥-Symbol.</p>'}
-      ${hiddenDocs.length ? `<h3>Ausgeblendete Team-Tabs</h3>${hiddenDocs.map(d => `<div class="team-row"><span>👥 ${esc(d.meta.name)} <code>${esc(d.meta.db || '')}</code></span><span class="spacer"></span><button class="btn small" data-unhide="${d.id}">Wieder anzeigen</button></div>`).join('')}` : ''}
+        <button class="btn small danger" data-rm="${o.id}">Entfernen</button></div>`).join('') : '<p class="muted">Noch nichts geteilt. Im SQL-Labor findest du an jeder Datenbank links das Symbol ' + I('team', 13) + '.</p>'}
+      ${hiddenDocs.length ? `<h3>Ausgeblendete Team-Tabs</h3>${hiddenDocs.map(d => `<div class="team-row"><span>${I('team', 13)} ${esc(d.meta.name)} <code>${esc(d.meta.db || '')}</code></span><span class="spacer"></span><button class="btn small" data-unhide="${d.id}">Wieder anzeigen</button></div>`).join('')}` : ''}
       <div class="actions"><button class="btn" data-close>Schließen</button></div>`, (m, close) => {
       const act = async (fn, msg) => { try { await fn(); if (msg) toast(msg, 'ok'); close(); refreshTeamBadge(); if ($('#dblist')) { await refreshDbs(); renderSidebar(); } } catch (e) { toast(e.message, 'err'); } };
       m.querySelectorAll('[data-acc]').forEach(b => b.addEventListener('click', () => act(async () => {
@@ -341,12 +349,22 @@
     });
   }
 
+  // Einladbare Personen gruppieren: Lehrkräfte, dann SuS nach Gruppe
+  function mateGroups(list) {
+    const g = new Map();
+    for (const u of list) {
+      const k = u.role === 'student' ? (u.gruppe || 'Ohne Gruppe') : 'Lehrkräfte';
+      if (!g.has(k)) g.set(k, []); g.get(k).push(u);
+    }
+    return [...g.entries()].sort((a, b) => (a[0] === 'Lehrkräfte' ? -1 : b[0] === 'Lehrkräfte' ? 1 : a[0] === 'Ohne Gruppe' ? 1 : b[0] === 'Ohne Gruppe' ? -1 : a[0].localeCompare(b[0], 'de')));
+  }
+
   async function shareDialog(dbName) {
     const d = state.dbs.find(x => x.name === dbName); if (!d) return;
     if (d.owner) { // fremde Datenbank
-      modal(`<h2>👥 Team ${esc(dbName)}</h2><p>Diese Datenbank gehört ${avatar(d.owner)} <b>${esc(d.owner.vorname)}</b>.</p>
+      modal(`<h2>${I('team', 22)} Team ${esc(dbName)}</h2><p>Diese Datenbank gehört ${avatar(d.owner)} <b>${esc(d.owner.vorname)}</b>.</p>
         ${d.members.length ? `<p>Außerdem im Team: ${d.members.map(u => avatar(u) + ' ' + esc(u.vorname)).join(', ')}</p>` : ''}
-        <div class="actions"><button class="btn danger" id="leave">Team verlassen</button><button class="btn" id="tabBtn">＋ Gemeinsamer Tab</button><button class="btn primary" data-close>Schließen</button></div>`, (m, close) => {
+        <div class="actions"><button class="btn danger" id="leave">Team verlassen</button><button class="btn" id="tabBtn">${I('plus')} Gemeinsamer Tab</button><button class="btn primary" data-close>Schließen</button></div>`, (m, close) => {
         $('#leave', m).addEventListener('click', async () => {
           const ok = await confirmBox('Team verlassen?', `Du hast danach keinen Zugriff mehr auf <code>${esc(dbName)}</code>.`, 'Verlassen', true);
           if (!ok) return;
@@ -358,17 +376,20 @@
     }
     const mates = await api('GET', '/api/classmates');
     const has = new Set(d.members.map(m => m.username));
-    modal(`<h2>👥 ${esc(dbName)} teilen</h2>
+    modal(`<h2>${I('team', 22)} ${esc(dbName)} teilen</h2>
       <p class="muted">Wen du einlädst, kann nach dem Annehmen in dieser Datenbank SQL ausführen, Tabellen ändern und in gemeinsamen Tabs live mitschreiben. Deine anderen Datenbanken bleiben privat.</p>
-      ${d.members.length ? `<h3>Im Team</h3>${d.members.map(u => `<div class="team-row"><span>${avatar(u)} ${esc(u.vorname)} <code>${esc(u.username)}</code> <span class="badge ${u.status === 'accepted' ? 'ok' : ''}">${u.status === 'accepted' ? 'im Team' : 'eingeladen'}</span></span><span class="spacer"></span><button class="btn small danger" data-rm="${u.share}">Entfernen</button></div>`).join('')}` : ''}
+      ${d.members.length ? `<h3>Im Team</h3>${d.members.map(u => `<div class="team-row"><span>${avatar(u)} ${whoName(u)} <span class="badge ${u.status === 'accepted' ? 'ok' : ''}">${u.status === 'accepted' ? 'im Team' : 'eingeladen'}</span></span><span class="spacer"></span><button class="btn small danger" data-rm="${u.share}">Entfernen</button></div>`).join('')}` : ''}
       <h3>Einladen</h3>
-      ${mates.length ? `<input type="search" id="mq" placeholder="Name suchen …"><div class="mates" id="mates">${mates.filter(u => !has.has(u.username)).map(u => `<label class="mate" data-n="${esc((u.vorname + ' ' + u.username + ' ' + (u.gruppe || '')).toLowerCase())}">
-          <input type="checkbox" value="${u.id}"> ${avatar(u)} <span>${esc(u.vorname)} <code>${esc(u.username)}</code></span>${u.gruppe ? `<span class="muted">${esc(u.gruppe)}</span>` : ''}${state.live.online.has(u.id) ? '<span class="online-dot" title="gerade online"></span>' : ''}</label>`).join('')}</div>
+      ${mates.length ? `<input type="search" id="mq" placeholder="Name oder Gruppe suchen …"><div class="mates" id="mates">${mateGroups(mates.filter(u => !has.has(u.username))).map(([title, list]) => `<div class="mate-h">${esc(title)}</div>` + list.map(u => `<label class="mate" data-n="${esc((u.vorname + ' ' + u.username + ' ' + (u.gruppe || '')).toLowerCase())}">
+          <input type="checkbox" value="${u.id}"> ${avatar(u)} <span>${whoName(u)}${roleBadge(u)}</span>${state.live.online.has(u.id) ? '<span class="online-dot" title="gerade online"></span>' : ''}</label>`).join('')).join('')}</div>
         <label class="chk"><input type="checkbox" id="mkTab" checked> Gemeinsamen Tab für diese Datenbank anlegen</label>` : '<p class="muted">Es gibt noch keine anderen Konten.</p>'}
       <div class="actions"><button class="btn" data-close>Schließen</button>${mates.length ? '<button class="btn primary" id="inv">Einladen</button>' : ''}</div>`, (m, close) => {
       m.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', async () => { try { await api('POST', `/api/shares/${b.dataset.rm}/remove`, {}); close(); toast('Entfernt.', 'ok'); await refreshDbs(); renderSidebar(); } catch (e) { toast(e.message, 'err'); } }));
       const q = $('#mq', m);
-      if (q) q.addEventListener('input', () => m.querySelectorAll('.mate').forEach(l => l.classList.toggle('hidden', !l.dataset.n.includes(q.value.toLowerCase()))));
+      if (q) q.addEventListener('input', () => {
+        m.querySelectorAll('.mate').forEach(l => l.classList.toggle('hidden', !l.dataset.n.includes(q.value.toLowerCase())));
+        m.querySelectorAll('.mate-h').forEach(h => { let n = h.nextElementSibling, any = false; while (n && n.classList.contains('mate')) { if (!n.classList.contains('hidden')) any = true; n = n.nextElementSibling; } h.classList.toggle('hidden', !any); });
+      });
       const inv = $('#inv', m);
       if (inv) inv.addEventListener('click', async () => {
         const users = [...m.querySelectorAll('.mate input:checked')].map(i => Number(i.value));
@@ -398,7 +419,7 @@
   async function versionsDialog() {
     const d = activeTab(); if (!d) return;
     let sel = null;
-    const close = modal(`<div class="ver-head"><h2>🕘 Versionen: ${esc(d.meta.name)}</h2><span class="spacer"></span>
+    const close = modal(`<div class="ver-head"><h2>${I('versions', 22)} Versionen: ${esc(d.meta.name)}</h2><span class="spacer"></span>
         <input type="text" id="vl" placeholder="Name (optional)" maxlength="60"><button class="btn small primary" id="vs">Jetzt speichern</button></div>
       <p class="muted" style="margin-top:0">Alle paar Minuten wird automatisch eine Version gespeichert. Farben zeigen, wer welchen Text geschrieben hat.</p>
       <div class="ver-wrap"><div class="ver-list" id="vlist"></div><div class="ver-prev"><div class="ver-legend" id="vleg"></div><pre id="vpre" class="muted">Wähle links eine Version.</pre>
@@ -441,9 +462,9 @@
 
   // ---------- Sicherungspunkte einer Datenbank
   async function snapshotDialog(dbName) {
-    modal(`<h2>📸 Sicherungspunkte: ${esc(dbName)}</h2>
+    modal(`<h2>${I('snap', 22)} Sicherungspunkte: ${esc(dbName)}</h2>
       <p class="muted">Ein Sicherungspunkt speichert den kompletten Stand der Datenbank (Tabellen und Daten). Du kannst jederzeit dorthin zurück – vorher wird automatisch der aktuelle Stand gesichert.</p>
-      <div class="row" style="flex-wrap:nowrap"><input type="text" id="sl" placeholder="Name, z. B. „vor dem UPDATE“" maxlength="100"><button class="btn primary" id="sc">📸 Jetzt sichern</button></div>
+      <div class="row" style="flex-wrap:nowrap"><input type="text" id="sl" placeholder="Name, z. B. „vor dem UPDATE“" maxlength="100"><button class="btn primary" id="sc">${I('save')} Jetzt sichern</button></div>
       <div id="slist" style="margin-top:12px"></div><div class="actions"><button class="btn" data-close>Schließen</button></div>`, (m, close) => {
       const load = async () => {
         const rows = await api('GET', '/api/snapshots?db=' + encodeURIComponent(dbName));
@@ -452,7 +473,7 @@
         $('#slist', m).querySelectorAll('[data-res]').forEach(b => b.addEventListener('click', async () => {
           const ok = await confirmBox('Wiederherstellen?', `Die Datenbank <code>${esc(dbName)}</code> wird auf diesen Stand zurückgesetzt. Der aktuelle Stand wird vorher automatisch gesichert.`, 'Wiederherstellen', true);
           if (!ok) return;
-          try { await api('POST', `/api/snapshots/${b.dataset.res}/restore`, {}); toast('Wiederhergestellt.', 'ok'); close(); await refreshDbs(); if (state.db === dbName) await refreshSchema(); renderSidebar(); } catch (e) { toast(e.message, 'err'); }
+          try { const r = await api('POST', `/api/snapshots/${b.dataset.res}/restore`, {}); toast('Wiederhergestellt.', 'ok'); if (r && r.warnings && r.warnings.length) toast('Nicht wiederhergestellt: ' + r.warnings.join('; '), 'err'); close(); await refreshDbs(); if (state.db === dbName) await refreshSchema(); renderSidebar(); } catch (e) { toast(e.message, 'err'); }
         }));
         $('#slist', m).querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => { try { await api('POST', `/api/snapshots/${b.dataset.del}/delete`, {}); load(); } catch (e) { toast(e.message, 'err'); } }));
       };
@@ -466,7 +487,7 @@
   }
 
   // ---------- Verschiebbares Layout
-  const LAYOUT_DEFAULT = { sideW: 290, sideHidden: false, sideRight: false, resRight: false, split: 45, learnOpen: false, learnW: 420 };
+  const LAYOUT_DEFAULT = { sideW: 290, sideHidden: false, sideRight: false, resRight: false, split: 45, learnOpen: false, learnW: 420, dual: false };
   let layout = null;
   function applyLayout() {
     const ws = $('#ws'), panes = $('#panes'); if (!ws) return;
@@ -484,7 +505,9 @@
     lsSet('layout', JSON.stringify(layout));
     if (layout.learnOpen) mountLearn(); else if (learnPane) { learnPane.destroy(); learnPane = null; $('#learnBody').innerHTML = ''; }
     if (state.editor) state.editor.refresh();
+    for (const p of split.panes) if (p.ed !== state.editor) p.ed.refresh();
   }
+  function saveLayout() { if (layout) lsSet('layout', JSON.stringify(layout)); }
   function snapBadge(x, y, text, snapped) {
     let b = $('#snapBadge');
     if (!b) { b = document.createElement('div'); b.id = 'snapBadge'; b.className = 'snap-badge'; document.body.appendChild(b); }
@@ -495,15 +518,29 @@
   function dragGutter(g, onMove, onEnd) {
     g.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
-      e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); document.body.classList.add('dragging');
-      let raf = 0;
-      const mv = ev => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => onMove(ev)); };
+      e.preventDefault();
+      try { g.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+      g.classList.add('drag'); document.body.classList.add('dragging');
+      let raf = 0, done = false;
+      const mv = ev => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { if (!done) onMove(ev); }); };
+      // Ende robust erkennen: pointerup, Abbruch, verlorene Erfassung (z. B. wenn die Leiste beim Einklappen verschwindet)
+      // oder Loslassen ausserhalb – sonst bliebe body.dragging stehen und der Editor reagiert nicht mehr.
       const up = () => {
+        if (done) return; done = true;
         cancelAnimationFrame(raf);
-        g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
-        g.classList.remove('drag'); document.body.classList.remove('dragging'); hideBadge(); onEnd();
+        g.removeEventListener('pointermove', mv);
+        for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) g.removeEventListener(t, up);
+        window.removeEventListener('pointerup', up, true); window.removeEventListener('blur', up);
+        try { if (g.hasPointerCapture && g.hasPointerCapture(e.pointerId)) g.releasePointerCapture(e.pointerId); } catch (err) { /* egal */ }
+        g.classList.remove('drag'); document.body.classList.remove('dragging'); hideBadge();
+        try { onEnd(); } finally {
+          document.body.classList.remove('dragging');
+          setTimeout(() => { for (const p of split.panes) p.ed.refresh(); if (state.editor) { state.editor.refresh(); state.editor.focus(); } }, 0);
+        }
       };
-      g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+      g.addEventListener('pointermove', mv);
+      for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) g.addEventListener(t, up);
+      window.addEventListener('pointerup', up, true); window.addEventListener('blur', up);
     });
   }
   function initLayout() {
@@ -579,6 +616,107 @@
   function toggleSide() { layout.sideHidden = !layout.sideHidden; applyLayout(); }
 
   // ---------- Ansicht
+  // ---------- Editor (auch fuer die zweite Spalte)
+  function makeEditor(textarea, paneIdx) {
+    const ed = CodeMirror.fromTextArea(textarea, {
+      mode: 'text/x-mariadb', lineNumbers: true, matchBrackets: true, indentWithTabs: false, tabSize: 2, lineWrapping: true,
+      extraKeys: {
+        'Ctrl-Enter': () => run(false), 'Cmd-Enter': () => run(false),
+        'Shift-Ctrl-Enter': () => run(true), 'Shift-Cmd-Enter': () => run(true),
+        'Ctrl-Space': 'autocomplete', 'Alt-Space': 'autocomplete',
+        'Ctrl-/': 'toggleComment', 'Cmd-/': 'toggleComment',
+        'Alt-T': () => newTab(), 'Alt-B': () => toggleSide(),
+      },
+    });
+    ed.on('inputRead', (cm, ch) => { if (/^[A-Za-z_.]$/.test(ch.text[0]) && !cm.state.completionActive) cm.showHint({ completeSingle: false }); });
+    ed.on('cursorActivity', cm => {
+      if (cm !== state.editor) return;
+      const d = activeTab(); if (!d || !d.meta.shared || !state.live || d.cm !== cm.getDoc()) return;
+      const doc = cm.getDoc();
+      state.live.sendCursor(d, doc.indexFromPos(doc.getCursor('anchor')), doc.indexFromPos(doc.getCursor('head')));
+    });
+    ed.on('focus', () => { if (split.on && split.focus !== paneIdx) focusPane(paneIdx); });
+    return ed;
+  }
+
+  // ---------- Zwei Tabs nebeneinander: jede Spalte zeigt einen Tab, die zuletzt angeklickte ist „aktiv“
+  // (Tab-Leiste, Ausführen, Ergebnisse und Datenbank beziehen sich auf die aktive Spalte).
+  const split = { on: false, focus: 0, panes: [] };
+  function saveSplit() { layout.dual = split.on; saveLayout(); if (split.on && split.panes[1]) lsSet('pane2', String(split.panes[1].id)); }
+  function renderPaneHeads() {
+    const wrap = $('#edPanes'); if (!wrap) return;
+    wrap.classList.toggle('dual', split.on);
+    split.panes.forEach((p, i) => {
+      p.el.classList.toggle('focus', i === split.focus);
+      const d = liveDoc(p.id);
+      p.el.querySelector('.pn').innerHTML = d ? `${d.meta.shared ? I('team', 13) + ' ' : ''}${esc(d.meta.name)}${d.meta.db ? ` <code>${esc(d.meta.db)}</code>` : ''}` : '';
+    });
+    const b = $('#dualBtn'); if (b) { b.classList.toggle('on', split.on); b.setAttribute('aria-pressed', String(split.on)); }
+    const rf = $('#resFor'); if (rf) { const d = activeTab(); rf.textContent = split.on && d ? d.meta.name : ''; }
+  }
+  async function openSplit(prefId) {
+    if (split.on || !state.editor) return;
+    if (tabsState.list.length < 2) { const cur = tabsState.active; await newTab(); prefId = cur; }
+    const a = split.panes[0].id = tabsState.active;
+    let id2 = tabsState.list.includes(prefId) && prefId !== a ? prefId : null;
+    if (!id2) { const i = tabsState.list.indexOf(a); id2 = tabsState.list[i + 1] || tabsState.list.find(x => x !== a); }
+    if (!id2 || !liveDoc(id2)) return;
+    const el = document.createElement('div');
+    el.className = 'ed-pane'; el.dataset.pane = '1';
+    el.innerHTML = `<div class="pane-head"><span class="pn"></span><span class="spacer"></span><button class="btn ghost icon small" data-x title="Spalte schließen" aria-label="Zweite Spalte schließen">${I('x', 14)}</button></div><div class="ed-host"><textarea></textarea></div>`;
+    $('#edPanes').appendChild(el);
+    const ed2 = makeEditor(el.querySelector('textarea'), 1);
+    ed2.swapDoc(liveDoc(id2).cm);
+    split.panes[1] = { ed: ed2, id: id2, el };
+    split.on = true;
+    el.querySelector('[data-x]').addEventListener('click', () => closeSplit());
+    split.panes[0].el.addEventListener('mousedown', () => { if (split.on && split.focus !== 0) focusPane(0); });
+    el.addEventListener('mousedown', () => { if (split.on && split.focus !== 1) focusPane(1); });
+    saveSplit(); renderPaneHeads(); renderTabs();
+    setTimeout(() => { for (const p of split.panes) p.ed.refresh(); }, 0);
+  }
+  function closeSplit(keepId) {
+    if (!split.on) return;
+    const keep = keepId || split.panes[split.focus].id;
+    const p2 = split.panes[1];
+    try { p2.ed.swapDoc(CodeMirror.Doc('')); } catch (e) { /* egal */ }
+    try { p2.ed.toTextArea(); } catch (e) { /* egal */ }
+    p2.el.remove();
+    split.on = false; split.panes = [split.panes[0]]; split.focus = 0;
+    state.editor = split.panes[0].ed;
+    const d = liveDoc(keep);
+    if (d && state.editor.getDoc() !== d.cm) state.editor.swapDoc(d.cm);
+    split.panes[0].id = keep; tabsState.active = keep;
+    saveSplit(); renderPaneHeads(); switchTab(keep);
+    setTimeout(() => state.editor.refresh(), 0);
+  }
+  function focusPane(i) {
+    if (!split.on || !split.panes[i]) return;
+    split.focus = i; state.editor = split.panes[i].ed;
+    renderPaneHeads();
+    switchTab(split.panes[i].id);
+  }
+  // Ein Tab verschwindet (geloescht/ausgeblendet): Spalte bekommt einen anderen Tab oder die Teilung endet.
+  // Gibt true zurueck, wenn eine Spalte betroffen war (tabsState.active ist dann gesetzt).
+  function paneRelease(id) {
+    if (!split.on) return false;
+    const pi = split.panes.findIndex(p => p.id === id); if (pi < 0) return false;
+    const other = split.panes[1 - pi].id;
+    const cand = tabsState.list.find(x => x !== id && x !== other && liveDoc(x));
+    if (!cand) { closeSplit(other); return true; }
+    const p = split.panes[pi];
+    try { p.ed.swapDoc(liveDoc(cand).cm); } catch (e) { closeSplit(other); return true; }
+    p.id = cand;
+    tabsState.active = split.panes[split.focus].id;
+    saveSplit(); renderPaneHeads();
+    return true;
+  }
+  function syncPanes() {
+    if (!split.on) return;
+    for (const p of [...split.panes]) if (!tabsState.list.includes(p.id) || !liveDoc(p.id)) { if (paneRelease(p.id) && split.on) continue; }
+    if (split.on) { tabsState.active = split.panes[split.focus].id; renderPaneHeads(); }
+  }
+
   async function viewSql() {
     setNav('sql');
     view.innerHTML = `
@@ -586,18 +724,18 @@
         <aside class="side" id="side">
           <div class="side-head">
             <div class="side-title"><b>Datenbanken</b><span class="spacer"></span>
-              <button class="btn ghost small" id="newDb" title="Neue Datenbank anlegen">＋ Neu</button>
-              <button class="btn ghost small" id="tplBtn" title="Beispiel-Datenbank laden">📦</button>
-              <button class="btn ghost small" id="refreshBtn" title="Aktualisieren" aria-label="Aktualisieren">⟳</button></div>
+              <button class="btn ghost small" id="newDb" title="Neue Datenbank anlegen">${I('plus')} Neu</button>
+              <button class="btn ghost small" id="tplBtn" title="Beispiel-Datenbank laden" aria-label="Beispiel-Datenbank laden">${I('package')}</button>
+              <button class="btn ghost small" id="refreshBtn" title="Aktualisieren" aria-label="Aktualisieren">${I('refresh')}</button></div>
             <div class="dblist" id="dblist"></div>
           </div>
           <div class="side-sub"><b>Tabellen</b><span class="muted" id="treeDb"></span></div>
           <div class="side-body" id="tree"></div>
           <div class="side-foot" id="sideFoot">
-            <button class="btn small" id="exportBtn" title="Gewählte Datenbank als .sql herunterladen">⤓ Export</button>
-            <button class="btn small" id="importBtn" title=".sql-Datei ausführen">⤒ Import</button>
+            <button class="btn small" id="exportBtn" title="Gewählte Datenbank als .sql herunterladen">${I('download')} Export</button>
+            <button class="btn small" id="importBtn" title=".sql-Datei ausführen">${I('upload')} Import</button>
             <span class="spacer"></span>
-            <button class="btn small danger" id="resetBtn" title="Alle eigenen Datenbanken löschen und neu anfangen">↺ Alles zurücksetzen</button>
+            <button class="btn small danger" id="resetBtn" title="Alle eigenen Datenbanken löschen und neu anfangen">${I('reset')} Alles zurücksetzen</button>
             <input type="file" id="fileIn" accept=".sql,.txt,text/plain" class="hidden">
           </div>
         </aside>
@@ -605,14 +743,15 @@
         <section class="main">
           <div class="toolbar">
             <button class="btn ghost icon tog" id="sideToggle" title="Seitenleiste ein/aus (${IS_MAC ? '⌥B' : 'Alt+B'})" aria-label="Seitenleiste ein/aus">${ICON.side}</button>
-            <button class="btn primary" id="runBtn" title="${IS_MAC ? '⌘↩' : 'Strg+Enter'}">▶ Ausführen</button>
-            <button class="btn" id="runSelBtn" title="Nur Markierung bzw. Anweisung unter dem Cursor (${IS_MAC ? '⌘⇧↩' : 'Strg+Umschalt+Enter'})">▶<span class="rs-label"> Markierung</span></button>
+            <button class="btn primary" id="runBtn" title="${IS_MAC ? '⌘↩' : 'Strg+Enter'}">${I('play')} Ausführen</button>
+            <button class="btn" id="runSelBtn" title="Nur Markierung bzw. Anweisung unter dem Cursor (${IS_MAC ? '⌘⇧↩' : 'Strg+Umschalt+Enter'})">${I('play')}<span class="rs-label"> Markierung</span></button>
             <span class="muted indb">in <span class="dbname" id="curDb"></span></span>
             <span class="presence" id="presence"></span>
             <span class="spacer"></span>
             <span class="muted shorthint">${kbd(K.mod, K.enter)} ausführen · ${kbd(K.hintKey, K.space)} Vorschläge</span>
             <button class="btn ghost icon tog hidden" id="authBtn" title="Wer hat was geschrieben? (farbig)" aria-label="Wer hat was geschrieben">${ICON.pen}</button>
             <button class="btn ghost icon" id="verBtn" title="Versionen dieses Tabs" aria-label="Versionen">${ICON.clock}</button>
+            <button class="btn ghost icon tog" id="dualBtn" title="Zwei Tabs nebeneinander" aria-label="Zwei Tabs nebeneinander" aria-pressed="false">${ICON.split}</button>
             <div class="seg" id="layoutBtns">
               <button class="btn ghost icon" id="sideSwapBtn" title="Seitenleiste links/rechts" aria-label="Seitenleiste links/rechts">${ICON.swap}</button>
               <button class="btn ghost icon" id="resPosBtn" aria-label="Ergebnisse unten/rechts"></button>
@@ -623,10 +762,12 @@
           </div>
           <div class="qtabs" id="qtabs"></div>
           <div class="panes" id="panes">
-            <div class="editor-wrap" id="edWrap"><textarea id="sqlText"></textarea></div>
+            <div class="editor-wrap" id="edWrap"><div class="ed-panes" id="edPanes">
+              <div class="ed-pane focus" data-pane="0"><div class="pane-head"><span class="pn"></span></div><div class="ed-host"><textarea id="sqlText"></textarea></div></div>
+            </div></div>
             <div class="gutter gutter-split" id="gSplit" title="Ziehen: Größe ändern (rastet bei 25/33/50/67/75 % ein) · Doppelklick: Standard"></div>
             <div class="results" id="results">
-              <div class="tabs" id="rtabs"><button class="active" data-tab="res">Ergebnis</button><button data-tab="hist">Verlauf</button></div>
+              <div class="tabs" id="rtabs"><button class="active" data-tab="res">Ergebnis</button><button data-tab="hist">Verlauf</button><span class="res-for muted" id="resFor"></span></div>
               <div id="resOut"></div>
               <div id="histOut" class="hidden"></div>
             </div>
@@ -634,34 +775,20 @@
         </section>
         <div class="gutter gutter-learn" id="gLearn" title="Ziehen: Breite ändern (rastet ein) · ganz schmal ziehen: schließen · Doppelklick: Standard"></div>
         <aside class="learnpane" id="learnPane">
-          <div class="learn-top"><b>📖 Lernen</b><span class="spacer"></span><a class="btn ghost small" href="#/lernen" id="learnFull" title="Lernbereich als ganze Seite">Ganze Seite</a>
-            <button class="btn ghost icon small" id="learnClose" title="Schließen" aria-label="Lernpanel schließen">×</button></div>
+          <div class="learn-top"><b>${I('book')} Lernen</b><span class="spacer"></span><a class="btn ghost small" href="#/lernen" id="learnFull" title="Lernbereich als ganze Seite">Ganze Seite</a>
+            <button class="btn ghost icon small" id="learnClose" title="Schließen" aria-label="Lernpanel schließen">${I('x')}</button></div>
           <div class="learn-body" id="learnBody"></div>
         </aside>
       </div>`;
 
-    const ed = CodeMirror.fromTextArea($('#sqlText'), {
-      mode: 'text/x-mariadb', lineNumbers: true, matchBrackets: true, indentWithTabs: false, tabSize: 2, lineWrapping: true,
-      extraKeys: {
-        'Ctrl-Enter': () => run(false), 'Cmd-Enter': () => run(false),
-        'Shift-Ctrl-Enter': () => run(true), 'Shift-Cmd-Enter': () => run(true),
-        'Ctrl-Space': 'autocomplete', 'Alt-Space': 'autocomplete',
-        'Ctrl-/': 'toggleComment', 'Cmd-/': 'toggleComment',
-        'Alt-T': () => newTab(), 'Alt-B': () => toggleSide(),
-      },
-    });
+    const ed = makeEditor($('#sqlText'), 0);
     state.editor = ed;
-    ed.on('inputRead', (cm, ch) => { if (/^[A-Za-z_.]$/.test(ch.text[0]) && !cm.state.completionActive) cm.showHint({ completeSingle: false }); });
-    ed.on('cursorActivity', cm => {
-      const d = activeTab(); if (!d || !d.meta.shared || !state.live) return;
-      const doc = cm.getDoc();
-      state.live.sendCursor(d, doc.indexFromPos(doc.getCursor('anchor')), doc.indexFromPos(doc.getCursor('head')));
-    });
+    split.on = false; split.focus = 0; split.panes = [{ ed, id: null, el: document.querySelector('.ed-pane[data-pane="0"]') }];
     initLayout();
 
     await Promise.all([refreshDbs(), loadDocs()]);
     const first = activeTab();
-    ed.swapDoc(first.cm);
+    ed.swapDoc(first.cm); split.panes[0].id = first.id;
     if (first.meta.db && state.dbs.some(d => d.name === first.meta.db)) state.db = first.meta.db;
     const openDb = sessionStorage.getItem('sqllabor:openDb'); sessionStorage.removeItem('sqllabor:openDb');
     if (openDb && state.dbs.some(d => d.name === openDb)) { state.db = openDb; if (first.meta.mine && !first.meta.shared) saveTabDb(first); }
@@ -692,6 +819,8 @@
     $('#helpBtn').addEventListener('click', helpDialog);
     $('#verBtn').addEventListener('click', versionsDialog);
     $('#authBtn').addEventListener('click', toggleAuthors);
+    $('#dualBtn').addEventListener('click', () => (split.on ? closeSplit() : openSplit()));
+    if (layout.dual) openSplit(Number(lsGet('pane2', 0)));
     document.querySelectorAll('#rtabs button').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
     setTimeout(() => ed.refresh(), 0);
     ed.focus();
@@ -759,8 +888,8 @@
       if (before !== state.dbs.map(x => x.name).join() || /\b(create|alter|drop|rename|insert|delete|truncate|use)\b/i.test(sql)) await refreshSchema();
       renderSidebar();
     } catch (e) {
-      $('#resOut').innerHTML = `<div class="card res err"><div class="res-head"><b>✗ Fehler</b></div><div class="res-body">${esc(e.message)}</div></div>`;
-    } finally { btn.disabled = false; btn.textContent = '▶ Ausführen'; }
+      $('#resOut').innerHTML = `<div class="card res err"><div class="res-head"><b>${I('fail')} Fehler</b></div><div class="res-body">${esc(e.message)}</div></div>`;
+    } finally { btn.disabled = false; btn.innerHTML = I('play') + ' Ausführen'; }
     tutorialCheck(sql, ok);
   }
   async function loadTemplates(all) {
@@ -771,7 +900,7 @@
   async function templateDialog() {
     const tpls = await loadTemplates();
     modal(`<h2>Beispiel-Datenbank laden</h2><p class="muted">Die Datenbank wird als <code>${esc(state.me.username)}_…</code> angelegt. Gibt es sie schon, wird sie neu geladen (deine Änderungen darin gehen verloren).</p>
-      ${tpls.map(t => `<button class="tpl" data-id="${esc(t.id)}"><span class="tpl-ico">${esc(t.icon)}</span><span><b>${esc(t.title)}</b><span>${esc(t.description)}</span><br><code style="font-size:12px">${esc(state.me.username)}_${esc(t.id)}</code></span></button>`).join('')}
+      ${tpls.map(t => `<button class="tpl" data-id="${esc(t.id)}"><span class="tpl-ico">${I(t.icon, 22)}</span><span><b>${esc(t.title)}</b><span>${esc(t.description)}</span><br><code style="font-size:12px">${esc(state.me.username)}_${esc(t.id)}</code></span></button>`).join('')}
       <div class="actions"><button class="btn" data-close>Schließen</button></div>`, (m, close) => {
       m.querySelectorAll('.tpl').forEach(b => b.addEventListener('click', async () => {
         b.disabled = true;
@@ -813,7 +942,7 @@
     try {
       const r = await api('POST', '/api/import', { sql: text, db: state.db, filename: f.name });
       const ren = r.renamed && r.renamed.length ? `<br><span class="muted">Umbenannt: ${r.renamed.map(x => `<code>${esc(x.from)}</code> → <code>${esc(x.to)}</code>`).join(', ')}</span>` : '';
-      $('#resOut').innerHTML = (r.error ? '' : `<div class="card pad" style="margin-bottom:12px">✓ Import abgeschlossen: ${r.statements} Anweisungen.${ren}</div>`) + renderRun(r);
+      $('#resOut').innerHTML = (r.error ? '' : `<div class="card pad" style="margin-bottom:12px">${I('ok')} Import abgeschlossen: ${r.statements} Anweisungen.${ren}</div>`) + renderRun(r);
       tabsState.results[tabsState.active] = $('#resOut').innerHTML;
       await refreshDbs();
       if (r.currentDb && state.dbs.some(d => d.name === r.currentDb)) state.db = r.currentDb;
@@ -837,29 +966,59 @@
     const ok = await confirmBox('Alles zurücksetzen?', `<b>Alle</b> deine Datenbanken (${state.dbs.map(d => '<code>' + esc(d.name) + '</code>').join(', ')}) werden gelöscht.
       Danach hast du wieder eine leere Datenbank <code>${esc(state.me.username)}_db</code>. Tipp: Vorher exportieren, wenn du etwas behalten willst.`, 'Ja, alles zurücksetzen', true);
     if (!ok) return;
-    try { const r = await api('POST', '/api/reset', {}); state.db = r.defaultDb; await refreshDbs(); await selectDb(r.defaultDb); $('#resOut').innerHTML = '<div class="card pad">↺ Alles wurde zurückgesetzt.</div>'; }
+    try { const r = await api('POST', '/api/reset', {}); state.db = r.defaultDb; await refreshDbs(); await selectDb(r.defaultDb); $('#resOut').innerHTML = '<div class="card pad">' + I('reset') + ' Alles wurde zurückgesetzt.</div>'; }
     catch (e) { toast(e.message, 'err'); }
   }
 
-  async function loadHistoryInto(el, clickable) {
+  // Treffer im (bereits escapten) Text hervorheben
+  function markHits(html, q) {
+    if (!q) return html;
+    const eq = esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return html.replace(new RegExp(eq, 'gi'), m => `<mark>${m}</mark>`);
+  }
+  async function loadHistoryInto(el, clickable, filter) {
+    filter = filter || {};
     el.innerHTML = '<div class="muted">Lade …</div>';
-    const rows = await api('GET', '/api/history');
-    if (!rows.length) { el.innerHTML = '<div class="card pad muted">Noch nichts ausgeführt.</div>'; return; }
-    el.innerHTML = '<div class="card">' + rows.map(r => `<div class="hist-item" data-id="${r.id}">
-      <div class="meta"><span class="badge ${r.ok ? 'ok' : 'err'}">${r.ok ? '✓' : '✗'}</span><span>${fmtTime(r.created_at)}</span>${r.db_name ? `<code>${esc(r.db_name)}</code>` : ''}<span>${esc(r.info || '')}</span></div>
-      <pre>${esc(r.sql_text)}</pre></div>`).join('') + '</div>';
-    if (clickable) {
-      el.querySelectorAll('.hist-item').forEach(it => it.addEventListener('click', () => {
-        const r = rows.find(x => String(x.id) === it.dataset.id);
-        if (r && !r.sql_text.startsWith('-- [') && state.editor) { newTab(r.sql_text, 'Aus Verlauf', { src: 'app' }); showTab('res'); toast('In einem neuen Tab geöffnet.'); }
-      }));
-    }
+    const qs = new URLSearchParams(); for (const k of ['q', 'db', 'status']) if (filter[k]) qs.set(k, filter[k]);
+    const rows = await api('GET', '/api/history' + (qs.toString() ? '?' + qs : ''));
+    if (!rows.length) { el.innerHTML = `<div class="card pad muted">${qs.toString() ? 'Keine Treffer.' : 'Noch nichts ausgeführt.'}</div>`; return rows; }
+    el.innerHTML = '<div class="card">' + rows.map(r => `<div class="hist-item${clickable ? ' click' : ''}" data-id="${r.id}">
+      <div class="meta"><span class="badge ${r.ok ? 'ok' : 'err'}">${r.ok ? I('check', 13) : I('x', 13)}</span><span>${fmtTime(r.created_at)}</span>${r.db_name ? `<code>${esc(r.db_name)}</code>` : ''}<span>${esc(r.info || '')}</span>
+      ${clickable === 'page' && !r.sql_text.startsWith('-- [') ? `<span class="spacer"></span><button class="btn small" data-open="${r.id}">${I('play')} Im SQL-Labor öffnen</button>` : ''}</div>
+      <pre>${markHits(esc(r.sql_text), filter.q)}</pre></div>`).join('') + '</div>';
+    const open = r => {
+      if (!r || r.sql_text.startsWith('-- [')) return;
+      if (clickable === 'page') { sessionStorage.setItem('sqllabor:pending', r.sql_text); if (r.db_name) sessionStorage.setItem('sqllabor:openDb', r.db_name); location.hash = '#/sql'; return; }
+      if (state.editor) { newTab(r.sql_text, 'Aus Verlauf', { src: 'app' }); showTab('res'); toast('In einem neuen Tab geöffnet.'); }
+    };
+    if (clickable === 'page') el.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => open(rows.find(x => String(x.id) === b.dataset.open))));
+    else if (clickable) el.querySelectorAll('.hist-item').forEach(it => it.addEventListener('click', () => open(rows.find(x => String(x.id) === it.dataset.id))));
+    return rows;
   }
 
   async function viewHistory() {
     setNav('verlauf');
-    view.innerHTML = `<div class="page"><h1>Mein Verlauf</h1><p class="muted">Deine letzten 100 Ausführungen.${state.me.role === 'student' ? ' Deine Lehrkraft kann diesen Verlauf ebenfalls sehen.' : ''}</p><div id="h"></div></div>`;
-    await loadHistoryInto($('#h'), false);
+    view.innerHTML = `<div class="page"><h1>Mein Verlauf</h1><p class="muted">Deine Ausführungen, neueste zuerst.${state.me.role === 'student' ? ' Deine Lehrkraft kann diesen Verlauf ebenfalls sehen.' : ''}</p>
+      <div class="hist-filter row">
+        <label class="search-box">${I('search')}<input type="search" id="hq" placeholder="Im SQL suchen, z. B. JOIN oder kunden" aria-label="Im Verlauf suchen"></label>
+        <select id="hdb" aria-label="Datenbank"><option value="">Alle Datenbanken</option></select>
+        <select id="hst" aria-label="Status"><option value="">Erfolgreich und Fehler</option><option value="ok">Nur erfolgreich</option><option value="err">Nur Fehler</option></select>
+        <span class="muted small" id="hcount"></span>
+      </div><div id="h"></div></div>`;
+    api('GET', '/api/history/dbs').then(list => { const sel = $('#hdb'); if (sel) sel.insertAdjacentHTML('beforeend', list.map(d => `<option value="${esc(d.db_name)}">${esc(d.db_name)} (${d.n})</option>`).join('')); }).catch(() => {});
+    let timer = null, seq = 0;
+    const go = async () => {
+      const my = ++seq;
+      const f = { q: $('#hq').value.trim(), db: $('#hdb').value, status: $('#hst').value };
+      const rows = await loadHistoryInto($('#h'), 'page', f);
+      if (my !== seq || !$('#hcount')) return;
+      const filtered = f.q || f.db || f.status;
+      $('#hcount').textContent = filtered ? (rows.length >= 300 ? 'mehr als 300 Treffer, die neuesten 300' : rows.length + (rows.length === 1 ? ' Treffer' : ' Treffer')) : 'die letzten 100';
+    };
+    $('#hq').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(go, 250); });
+    $('#hdb').addEventListener('change', go); $('#hst').addEventListener('change', go);
+    $('#hq').focus();
+    await go();
   }
 
   async function viewTemplates() {
@@ -871,14 +1030,14 @@
       <div class="tpl-grid">${tpls.map(t => {
         const full = state.me.username + '_' + t.id;
         const d = state.dbs.find(x => x.name === full);
-        return `<div class="card tpl-card"><div class="tpl-top"><span class="tpl-ico big">${esc(t.icon)}</span><div><b>${esc(t.title)}</b>
+        return `<div class="card tpl-card"><div class="tpl-top"><span class="tpl-ico big">${I(t.icon, 30)}</span><div><b>${esc(t.title)}</b>
           <div class="chips">${t.tags.map(g => `<span class="badge">${esc(g)}</span>`).join('')}</div></div></div>
           <p class="muted">${esc(t.description)}</p>
           <div class="row"><code style="font-size:12.5px">${esc(full)}</code>${d ? `<span class="badge ok">vorhanden · ${d.tables} Tab.</span>` : ''}</div>
-          <div class="row" style="margin-top:12px"><button class="btn ${d ? '' : 'primary'} small" data-id="${esc(t.id)}" data-has="${d ? 1 : 0}">${d ? '↺ Neu laden' : '＋ Laden'}</button>
+          <div class="row" style="margin-top:12px"><button class="btn ${d ? '' : 'primary'} small" data-id="${esc(t.id)}" data-has="${d ? 1 : 0}">${d ? I('reset') + ' Neu laden' : I('plus') + ' Laden'}</button>
           ${d ? `<button class="btn small primary" data-open="${esc(full)}">Öffnen</button><span class="spacer"></span><button class="btn small danger" data-drop="${esc(full)}" title="Löschen">${ICON.trash}</button>` : ''}</div></div>`;
       }).join('')}</div>
-      <div class="card pad" style="margin-top:16px"><b>Eigene .sql-Dateien</b><p class="muted" style="margin:6px 0 0">Eine .sql-Datei (z. B. aus HeidiSQL oder phpMyAdmin) importierst du im SQL-Labor unten links mit „⤒ Import“. Mit „⤓ Export“ lädst du deine Datenbank als .sql herunter – z. B. für eine Abgabe.</p></div></div>`;
+      <div class="card pad" style="margin-top:16px"><b>Eigene .sql-Dateien</b><p class="muted" style="margin:6px 0 0">Eine .sql-Datei importierst du im SQL-Labor unten links mit „Import“. Mit „Export“ lädst du deine Datenbank als .sql herunter – z. B. für eine Abgabe.</p></div></div>`;
     view.querySelectorAll('[data-id]').forEach(b => b.addEventListener('click', async () => {
       if (b.dataset.has === '1') {
         const ok = await confirmBox('Neu laden?', 'Die Datenbank wird gelöscht und im Originalzustand neu angelegt. Deine Änderungen darin gehen verloren.', 'Neu laden', true);
@@ -899,7 +1058,7 @@
   // ---------- Hilfe, Tour, Tutorial
   function helpDialog() {
     modal(`<h2>Hilfe</h2>
-      <div class="help-actions"><button class="btn primary" id="hTour">🧭 Einführungstour starten</button><button class="btn" id="hTut">🎓 Tutorial: Deine erste Datenbank</button></div>
+      <div class="help-actions"><button class="btn primary" id="hTour">${I('tour')} Einführungstour starten</button><button class="btn" id="hTut">${I('learn')} Tutorial: Deine erste Datenbank</button></div>
       <h3 style="margin:18px 0 6px">Tastenkürzel ${IS_MAC ? '(Mac)' : '(Windows/Linux)'}</h3>
       <table class="keys">${SHORTCUTS().map(([k, d]) => `<tr><td>${k}</td><td>${d}</td></tr>`).join('')}</table>
       <h3 style="margin:18px 0 6px">Layout</h3>
@@ -915,15 +1074,15 @@
   function tourSteps() {
     const u = esc(state.me.username);
     return [
-      { title: `Willkommen, ${esc(state.me.vorname)}! 👋`, text: 'In einer Minute zeige ich dir, wie das SQL-Labor funktioniert. Mit den Pfeiltasten geht es auch.' },
-      { sel: '#dblist', title: 'Deine Datenbanken', text: `Alle deine Datenbanken beginnen mit <code>${u}_</code>. Ein Klick wählt eine aus, der Mülleimer löscht sie. Mit „＋ Neu“ legst du eine an, mit „📦 Beispiel“ lädst du fertige Übungs-Datenbanken.` },
+      { title: `Willkommen, ${esc(state.me.vorname)}!`, text: 'In einer Minute zeige ich dir, wie das SQL-Labor funktioniert. Mit den Pfeiltasten geht es auch.' },
+      { sel: '#dblist', title: 'Deine Datenbanken', text: `Alle deine Datenbanken beginnen mit <code>${u}_</code>. Ein Klick wählt eine aus, der Mülleimer löscht sie. Mit „Neu“ legst du eine an, mit ${I('package', 13)} lädst du fertige Übungs-Datenbanken.` },
       { sel: '#tree', title: 'Tabellen & Spalten', text: 'Hier siehst du die Tabellen der gewählten Datenbank – mit Spalten, Datentypen sowie <span class="key pk">PK</span> und <span class="key fk">FK</span>. Doppelklick auf eine Tabelle schreibt ein <code>SELECT</code> in den Editor.' },
       { sel: '#edWrap', title: 'Der Editor', text: `Hier schreibst du SQL. Mehrere Anweisungen trennst du mit <code>;</code>. Beim Tippen schlägt der Editor Befehle, Tabellen und Spalten vor (${kbd(K.hintKey, K.space)}).` },
       { sel: '#runBtn', title: 'Ausführen', text: `${kbd(K.mod, K.enter)} führt alles aus, ${kbd(K.mod, K.shift, K.enter)} nur die markierte Anweisung bzw. die, in der der Cursor steht.` },
       { sel: '#qtabs', title: 'Mehrere Tabs', text: 'Jeder Tab hat seinen eigenen Text, seine Datenbank und sein letztes Ergebnis. Doppelklick benennt einen Tab um, ziehen sortiert die Tabs.' },
-      { sel: '#results', title: 'Ergebnisse & Fehler', text: 'Hier erscheinen Ergebnistabellen und Fehlermeldungen – mit 💡 Tipps, was schiefgegangen ist. Unter „Verlauf“ findest du alles, was du schon ausgeführt hast.' },
+      { sel: '#results', title: 'Ergebnisse & Fehler', text: 'Hier erscheinen Ergebnistabellen und Fehlermeldungen – mit Tipps, was schiefgegangen ist. Unter „Verlauf“ findest du alles, was du schon ausgeführt hast.' },
       { sel: '#layoutBtns', title: 'Dein Layout', text: 'Seitenleiste links oder rechts, Ergebnisse unten oder rechts. Die Trennlinien kannst du ziehen, sie rasten bei 25 / 50 / 75 % ein. Alles wird gespeichert.' },
-      { sel: '#sideFoot', title: 'Export, Import, Neustart', text: '„⤓ Export“ speichert die Datenbank als .sql-Datei, „⤒ Import“ führt eine .sql-Datei aus (z. B. aus HeidiSQL). „↺ Alles zurücksetzen“ ist der Notfallknopf.' },
+      { sel: '#sideFoot', title: 'Export, Import, Neustart', text: '„Export“ speichert die Datenbank als .sql-Datei, „Import“ führt eine .sql-Datei aus. „Alles zurücksetzen“ ist der Notfallknopf.' },
       { sel: '#nav a[href="#/lernen"]', title: 'Lernmaterial', text: 'Theorie, Beispiele und Übungen zu Datenbanken. Jedes SQL-Beispiel öffnet sich per Klick in einem neuen Tab hier im Editor.' },
       { sel: '#helpBtn', title: 'Hilfe', text: 'Hier findest du die Tastenkürzel und startest diese Tour erneut. Am besten probierst du jetzt das kurze Tutorial „Deine erste Datenbank“ aus!', last: true },
     ];
@@ -953,7 +1112,7 @@
         <div class="tour-dots">${steps.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div>
         <div class="row"><button class="btn ghost small" id="tSkip">${s.last ? 'Schließen' : 'Überspringen'}</button><span class="spacer"></span>
         ${i ? '<button class="btn small" id="tBack">Zurück</button>' : ''}
-        ${s.last ? '<button class="btn primary small" id="tTut">🎓 Tutorial starten</button>' : '<button class="btn primary small" id="tNext">Weiter →</button>'}</div>`;
+        ${s.last ? '<button class="btn primary small" id="tTut">' + I('learn') + ' Tutorial starten</button>' : '<button class="btn primary small" id="tNext">Weiter →</button>'}</div>`;
       $('#tSkip', card).addEventListener('click', end);
       if ($('#tBack', card)) $('#tBack', card).addEventListener('click', () => go(i - 1));
       if ($('#tNext', card)) $('#tNext', card).addEventListener('click', () => go(i + 1));
@@ -1023,16 +1182,16 @@
     const cur = lsGet('tut', '0');
     const min = lsGet('tutMin', '0') === '1';
     if (cur === 'done') {
-      box.innerHTML = `<div class="tut-head"><b>🎓 Tutorial</b><span class="spacer"></span><button class="btn ghost icon small" id="tutX" aria-label="Schließen">×</button></div>
-        <div class="tut-body"><h3>Geschafft! 🎉</h3><p>Du hast eine Datenbank angelegt, eine Tabelle gebaut, Daten eingefügt, gefiltert, sortiert, geändert und gruppiert.</p>
+      box.innerHTML = `<div class="tut-head"><b>${I('learn')} Tutorial</b><span class="spacer"></span><button class="btn ghost icon small" id="tutX" aria-label="Schließen">${I('x')}</button></div>
+        <div class="tut-body"><h3>${I('party', 20)} Geschafft!</h3><p>Du hast eine Datenbank angelegt, eine Tabelle gebaut, Daten eingefügt, gefiltert, sortiert, geändert und gruppiert.</p>
         <p>Weiter geht's mit dem <a href="#/lernen">Lernmaterial</a> oder einer <a href="#/beispiele">Beispiel-Datenbank</a>.</p></div>`;
       $('#tutX', box).addEventListener('click', () => { lsSet('tutHidden', '1'); box.remove(); });
       return;
     }
     const i = Math.min(Number(cur) || 0, steps.length - 1), s = steps[i];
     box.classList.toggle('min', min);
-    box.innerHTML = `<div class="tut-head"><b>🎓 Tutorial</b><span class="muted">Schritt ${i + 1}/${steps.length}</span><span class="spacer"></span>
-        <button class="btn ghost icon small" id="tutMin" title="${min ? 'Aufklappen' : 'Einklappen'}" aria-label="Ein-/Ausklappen">${min ? '▴' : '▾'}</button>
+    box.innerHTML = `<div class="tut-head"><b>${I('learn')} Tutorial</b><span class="muted">Schritt ${i + 1}/${steps.length}</span><span class="spacer"></span>
+        <button class="btn ghost icon small" id="tutMin" title="${min ? 'Aufklappen' : 'Einklappen'}" aria-label="Ein-/Ausklappen">${min ? I('chevronUp') : I('chevronDown')}</button>
         <button class="btn ghost icon small" id="tutX" title="Tutorial beenden" aria-label="Tutorial beenden">×</button></div>
       <div class="tut-prog"><span style="width:${Math.round(100 * i / steps.length)}%"></span></div>
       <div class="tut-body"><h3>${s.title}</h3><p>${s.text}</p><pre>${esc(s.sql)}</pre>
@@ -1066,7 +1225,7 @@
       }
       if (moved) {
         lsSet('tut', i >= steps.length ? 'done' : String(i));
-        if ($('#tut') || lsGet('tutHidden', '0') !== '1') { renderTutorial(); toast(i >= steps.length ? 'Tutorial geschafft! 🎉' : '✓ Schritt geschafft!', 'ok'); }
+        if ($('#tut') || lsGet('tutHidden', '0') !== '1') { renderTutorial(); toast(i >= steps.length ? 'Tutorial geschafft!' : 'Schritt geschafft!', 'ok'); }
       }
     } finally { tutBusy = false; }
   }

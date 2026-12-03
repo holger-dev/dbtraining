@@ -13,7 +13,7 @@ CREATE DATABASE anna_praxis;
 USE anna_praxis;
 ```
 
-Im SQL-Labor kannst du die Datenbank auch links über **＋ Neu** anlegen und im Auswahlfeld wechseln.
+Im SQL-Labor kannst du die Datenbank auch links über **:ic-plus: Neu** anlegen und im Auswahlfeld wechseln.
 
 ## Tabelle anlegen
 
@@ -99,7 +99,7 @@ Teste die referentielle Integrität: Eine Serie mit der Nummer 99 gibt es nicht.
 
 ```sql
 -- db: streaming
--- ⚠️ Absichtlicher Fehler: Fremdschlüssel verletzt (Fehler 1452)
+-- Achtung, absichtlicher Fehler: Fremdschlüssel verletzt (Fehler 1452)
 INSERT INTO merkliste (nutzer_id, serie_id) VALUES (1, 99);
 ```
 

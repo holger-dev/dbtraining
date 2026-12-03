@@ -3,6 +3,7 @@
  *  - SQLLabor.learnPane.mount(container, { openSql, insertSql }) – Lernpanel neben dem Editor */
 (function () {
   'use strict';
+  const I = window.Icons.ic;
   const L = window.SQLLabor;
   const { $, esc, api, toast, state, setNav, routes } = L;
   const view = L.view;
@@ -47,6 +48,36 @@
   }
   function setLastChapter(id) { try { localStorage.setItem(key('learnChapter'), id); } catch (e) { /* egal */ } }
 
+  // ------------------------------------------------------------ Suche
+  let pendingHL = null; // Suchbegriff, der nach dem Oeffnen eines Kapitels markiert wird
+  async function searchMaterials(q) { return api('GET', '/api/materials-search?q=' + encodeURIComponent(q)); }
+  const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function markText(html, q) {
+    const words = q.split(/\s+/).filter(w => w.length >= 2).map(w => reEsc(esc(w)));
+    return words.length ? html.replace(new RegExp('(' + words.join('|') + ')', 'gi'), '<mark>$1</mark>') : html;
+  }
+  function resultsHtml(res, q, compact) {
+    if (!res.length) return `<div class="empty">Nichts gefunden für „${esc(q)}“.</div>`;
+    return `<div class="ls-results${compact ? ' compact' : ''}"><div class="muted small">${res.length} ${res.length === 1 ? 'Kapitel' : 'Kapitel'} gefunden</div>` + res.map(m => `
+      <button type="button" class="ls-hit" data-id="${esc(m.id)}"><span class="ls-title"><b>${markText(esc(m.title), q)}</b><span class="badge">${esc(m.kapitel)}</span><span class="muted small">${m.count}×</span></span>
+      ${m.snippets.map(t => `<span class="ls-snip">${markText(esc(t), q)}</span>`).join('')}</button>`).join('') + '</div>';
+  }
+  // Markiert Treffer im gerenderten Kapitel und scrollt zum ersten
+  function highlightIn(root, q) {
+    const words = q.split(/\s+/).filter(w => w.length >= 2).map(reEsc);
+    if (!root || !words.length) return;
+    const rx = new RegExp('(' + words.join('|') + ')', 'gi'), rt = new RegExp(words.join('|'), 'i');
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement.closest('button, script, style, mark') ? NodeFilter.FILTER_REJECT : (rt.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)) });
+    const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) {
+      const frag = document.createDocumentFragment(); let last = 0; const t = n.nodeValue; rx.lastIndex = 0; let mm;
+      while ((mm = rx.exec(t))) { frag.appendChild(document.createTextNode(t.slice(last, mm.index))); const mk = document.createElement('mark'); mk.className = 'ls-mark'; mk.textContent = mm[0]; frag.appendChild(mk); last = mm.index + mm[0].length; }
+      frag.appendChild(document.createTextNode(t.slice(last))); n.parentNode.replaceChild(frag, n);
+    }
+    const first = root.querySelector('mark.ls-mark');
+    if (first) setTimeout(() => first.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+  }
+
   function groupsOf(list) {
     const groups = [];
     for (const m of list) { let g = groups.find(x => x.k === m.kapitel); if (!g) groups.push(g = { k: m.kapitel, items: [] }); g.items.push(m); }
@@ -56,7 +87,7 @@
     const n = list.filter(m => done.has(m.id)).length;
     const pct = list.length ? Math.round(100 * n / list.length) : 0;
     return `<div class="lp-progress" title="${n} von ${list.length} Kapiteln gelesen"><span style="width:${pct}%"></span></div>
-      <span class="lp-count">${compact ? `✓ <b>${n}</b>/${list.length}` : `<b>${n}</b>/${list.length}`}</span>`;
+      <span class="lp-count">${compact ? `${I('check', 13)} <b>${n}</b>/${list.length}` : `<b>${n}</b>/${list.length}`}</span>`;
   }
 
   // ------------------------------------------------------------ SQL-Codeblöcke
@@ -98,13 +129,13 @@
       const bar = document.createElement('div');
       bar.className = 'sqlbox-bar';
       bar.innerHTML = `<span class="sqlbox-db" title="${db ? 'Läuft in deiner Datenbank …_' + esc(db) : 'Läuft in der Datenbank, die gerade ausgewählt ist'}">${db
-        ? `${t ? esc(t.icon) + ' ' : '🗄️ '}${esc(t ? t.title.split(/\s[–(-]\s?/)[0] : db)}`
-        : '🗄️ aktuelle Datenbank'}</span>${isErrorDemo(sql) ? '<span class="sqlbox-err" title="Dieses Beispiel zeigt mit Absicht eine Fehlermeldung">⚠️ zeigt einen Fehler</span>' : ''}<span class="spacer"></span>`;
+        ? `${I(t && t.icon || 'db', 13)} ${esc(t ? t.title.split(/\s[–(-]\s?/)[0] : db)}`
+        : I('db', 13) + ' aktuelle Datenbank'}</span>${isErrorDemo(sql) ? '<span class="sqlbox-err" title="Dieses Beispiel zeigt mit Absicht eine Fehlermeldung">' + I('warn', 13) + ' zeigt einen Fehler</span>' : ''}<span class="spacer"></span>`;
       for (const b of buttons) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'sqlbox-btn ' + (b.cls || '');
-        btn.textContent = b.label;
+        btn.innerHTML = b.label;
         if (b.title) btn.title = b.title;
         btn.addEventListener('click', () => b.onClick(sql, db, titleFor(wrap, chapter)));
         bar.appendChild(btn);
@@ -132,7 +163,8 @@
     const [list] = await Promise.all([loadIndex(), loadTemplateInfo()]);
     const done = getDone();
     const groups = groupsOf(list);
-    const nav = `<div class="ln-progress">${progressHtml(list, done)}<span class="muted">gelesen</span></div>` +
+    const nav = `<label class="search-box ln-search">${I('search')}<input type="search" id="lnQ" placeholder="Im Lernmaterial suchen" aria-label="Im Lernmaterial suchen"></label>
+      <div class="ln-progress">${progressHtml(list, done)}<span class="muted">gelesen</span></div>` +
       groups.map(g => `<h4>${esc(g.k)}</h4>` + g.items.map(m =>
         `<a href="#/lernen/${esc(m.id)}" class="${m.id === id ? 'active' : ''} ${done.has(m.id) ? 'done' : ''}"><span class="ln-check" aria-hidden="true"></span><span>${esc(m.title)}</span></a>`).join('')).join('');
     let content;
@@ -151,19 +183,34 @@
       const isDone = done.has(id);
       content = `<article class="card article" id="lnArticle">
         <div class="ln-head"><span class="badge acc">${esc(m.kapitel)}</span><span class="spacer"></span>
-          <button class="btn small ${isDone ? 'ln-is-done' : ''}" id="lnDone" aria-pressed="${isDone}">${isDone ? '✓ Gelesen' : '○ Als gelesen markieren'}</button>
-          <button class="btn small" id="lnBeside" data-id="${esc(id)}" title="Kapitel in der SQL-Ansicht als Panel neben dem Editor öffnen">◧ Neben dem Editor öffnen</button></div>
+          <button class="btn small ${isDone ? 'ln-is-done' : ''}" id="lnDone" aria-pressed="${isDone}">${isDone ? I('check') + ' Gelesen' : I('todo') + ' Als gelesen markieren'}</button>
+          <button class="btn small" id="lnBeside" data-id="${esc(id)}" title="Kapitel in der SQL-Ansicht als Panel neben dem Editor öffnen">${I('columns')} Neben dem Editor öffnen</button></div>
         ${m.html}
         <div class="pager">${m.prev ? `<a class="btn" href="#/lernen/${esc(m.prev.id)}">← ${esc(m.prev.title)}</a>` : '<span></span>'}
-        ${m.next ? `<a class="btn primary" id="lnNext" href="#/lernen/${esc(m.next.id)}">${isDone ? '' : '✓ '}${esc(m.next.title)} →</a>` : (isDone ? '' : '<button class="btn primary" id="lnFinish">✓ Als gelesen markieren</button>')}</div></article>`;
+        ${m.next ? `<a class="btn primary" id="lnNext" href="#/lernen/${esc(m.next.id)}">${isDone ? '' : I('check') + ' '}${esc(m.next.title)} →</a>` : (isDone ? '' : '<button class="btn primary" id="lnFinish">' + I('check') + ' Als gelesen markieren</button>')}</div></article>`;
     }
     view.innerHTML = `<div class="learn"><nav class="learn-nav card pad" aria-label="Kapitel">${nav}</nav>${content}</div>`;
 
     const beside = $('#lnBeside');
     if (beside) beside.addEventListener('click', () => openBesideEditor(beside.dataset.id));
+    // Suche: Ergebnisse ersetzen den Inhaltsbereich, Leeren stellt ihn wieder her
+    const art = view.querySelector('.learn > article'); const artHtml = art.innerHTML; let sTimer = null, sSeq = 0;
+    const qIn = $('#lnQ');
+    qIn.addEventListener('input', () => {
+      clearTimeout(sTimer);
+      sTimer = setTimeout(async () => {
+        const q = qIn.value.trim(); const my = ++sSeq;
+        if (q.length < 2) { if (art.dataset.search) { art.innerHTML = artHtml; delete art.dataset.search; viewLearn(id); } return; }
+        const res = await searchMaterials(q); if (my !== sSeq) return;
+        art.dataset.search = '1';
+        art.innerHTML = `<h1>Suche</h1>` + resultsHtml(res, q);
+        art.querySelectorAll('.ls-hit').forEach(b => b.addEventListener('click', () => { pendingHL = q; if (b.dataset.id === id) viewLearn(id); else location.hash = '#/lernen/' + b.dataset.id; }));
+      }, 220);
+    });
+    qIn.addEventListener('keydown', e => { if (e.key === 'Escape') { qIn.value = ''; qIn.dispatchEvent(new Event('input')); } });
     if (id) {
       const chapter = cache.get(id);
-      decorateCode(view.querySelector('.article'), chapter, [{ label: '▶ Im SQL-Labor öffnen', cls: 'primary', title: 'In einem neuen Tab im SQL-Labor öffnen', onClick: (sql, db) => openInLabor(sql, db) }]);
+      decorateCode(view.querySelector('.article'), chapter, [{ label: I('play') + ' Im SQL-Labor öffnen', cls: 'primary', title: 'In einem neuen Tab im SQL-Labor öffnen', onClick: (sql, db) => openInLabor(sql, db) }]);
       const toggle = () => { setDone(id, !getDone().has(id)); viewLearnKeepScroll(id); };
       $('#lnDone').addEventListener('click', toggle);
       const next = $('#lnNext');
@@ -172,6 +219,7 @@
       if (fin) fin.addEventListener('click', toggle);
     }
     window.scrollTo(0, 0);
+    if (id && pendingHL) { const q = pendingHL; pendingHL = null; highlightIn($('#lnArticle'), q); }
   }
   async function viewLearnKeepScroll(id) {
     const y = window.scrollY;
@@ -194,7 +242,9 @@
           <button type="button" class="btn small icon lp-prev" title="Vorheriges Kapitel" aria-label="Vorheriges Kapitel">←</button>
           <select class="lp-select" aria-label="Kapitel wählen"></select>
           <button type="button" class="btn small icon lp-next" title="Nächstes Kapitel" aria-label="Nächstes Kapitel">→</button>
+          <button type="button" class="btn small icon lp-sbtn" title="Im Lernmaterial suchen" aria-label="Im Lernmaterial suchen" aria-pressed="false">${I('search')}</button>
         </div>
+        <label class="search-box lp-search hidden">${I('search')}<input type="search" placeholder="Im Lernmaterial suchen" aria-label="Im Lernmaterial suchen"></label>
         <div class="lp-meta">
           <span class="lp-pos" title="Kapitel"></span>
           <span class="lp-prog"></span>
@@ -205,6 +255,24 @@
     </div>`;
     const sel = $('.lp-select', container), body = $('.lp-body', container), chk = $('.lp-done input', container);
     const prevB = $('.lp-prev', container), nextB = $('.lp-next', container), prog = $('.lp-prog', container), pos = $('.lp-pos', container);
+    const sBtn = $('.lp-sbtn', container), sBox = $('.lp-search', container), sIn = $('.lp-search input', container);
+    let sTimer = null, sSeq = 0, searching = false;
+    async function runSearch() {
+      const q = sIn.value.trim(); const my = ++sSeq;
+      if (q.length < 2) { if (searching) { searching = false; show(current); } return; }
+      const res = await searchMaterials(q); if (my !== sSeq || destroyed) return;
+      searching = true;
+      body.innerHTML = resultsHtml(res, q, true);
+      body.querySelectorAll('.ls-hit').forEach(b => b.addEventListener('click', async () => { searching = false; await show(b.dataset.id); highlightIn(body.querySelector('.lp-article'), q); }));
+      body.scrollTop = 0;
+    }
+    sBtn.addEventListener('click', () => {
+      const open = sBox.classList.toggle('hidden') === false;
+      sBtn.setAttribute('aria-pressed', String(open)); sBtn.classList.toggle('on', open);
+      if (open) sIn.focus(); else if (sIn.value) { sIn.value = ''; runSearch(); }
+    });
+    sIn.addEventListener('input', () => { clearTimeout(sTimer); sTimer = setTimeout(runSearch, 220); });
+    sIn.addEventListener('keydown', e => { if (e.key === 'Escape') { sIn.value = ''; runSearch(); } if (e.key === 'Enter') { const h = body.querySelector('.ls-hit'); if (h) h.click(); } });
 
     function renderHead() {
       const list = state.materials || [];
@@ -240,10 +308,10 @@
       const done = getDone().has(id);
       body.innerHTML = `<article class="lp-article"><div class="lp-kap">${esc(m.kapitel)}</div>${m.html}</article>
         <div class="lp-pager">${m.prev ? `<button type="button" class="btn small lp-go" data-id="${esc(m.prev.id)}">← ${esc(m.prev.title)}</button>` : '<span></span>'}
-        ${m.next ? `<button type="button" class="btn small primary lp-go lp-go-next" data-id="${esc(m.next.id)}" title="${done ? '' : 'Kapitel als gelesen abhaken und weiter'}">${done ? '' : '✓ '}${esc(m.next.title)} →</button>` : ''}</div>`;
+        ${m.next ? `<button type="button" class="btn small primary lp-go lp-go-next" data-id="${esc(m.next.id)}" title="${done ? '' : 'Kapitel als gelesen abhaken und weiter'}">${done ? '' : I('check') + ' '}${esc(m.next.title)} →</button>` : ''}</div>`;
       decorateCode(body, m, [
-        { label: '▶ Neuer Tab', cls: 'primary', title: 'Beispiel in einem neuen Tab öffnen', onClick: (sql, db, title) => call('openSql', sql, db, title) },
-        { label: '＋ Einfügen', title: 'Beispiel in den aktuellen Tab einfügen', onClick: (sql, db) => call('insertSql', sql, db) },
+        { label: I('play') + ' Neuer Tab', cls: 'primary', title: 'Beispiel in einem neuen Tab öffnen', onClick: (sql, db, title) => call('openSql', sql, db, title) },
+        { label: I('plus') + ' Einfügen', title: 'Beispiel in den aktuellen Tab einfügen', onClick: (sql, db) => call('insertSql', sql, db) },
       ]);
       body.scrollTop = 0;
     }

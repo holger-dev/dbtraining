@@ -35,11 +35,30 @@ function hintFor(err, username, sql) {
   return h.replace(/\{u\}/g, username).replace(/\{t\}/g, config.maxStatementTime);
 }
 
-function runStatement(core, sql, limit) {
+// Schutz des App-Speichers: sehr lange Zellen werden gekuerzt, und pro Ausfuehrung wird nur eine
+// begrenzte Datenmenge an den Browser geschickt (sonst koennte z. B. SELECT REPEAT('x', 16000000)
+// mit vielen Zeilen den Node-Prozess sprengen).
+const MAX_CELL_CHARS = 65536;
+const MAX_RESULT_CHARS = 16 * 1024 * 1024;
+const MAX_SCRIPT_MS = 5 * 60 * 1000;
+function cell(v) {
+  if (Buffer.isBuffer(v)) {
+    const cut = v.length > MAX_CELL_CHARS / 2;
+    return '0x' + (cut ? v.subarray(0, MAX_CELL_CHARS / 2) : v).toString('hex') + (cut ? ' … (gekürzt)' : '');
+  }
+  if (typeof v === 'string' && v.length > MAX_CELL_CHARS) return v.slice(0, MAX_CELL_CHARS) + ' … (gekürzt)';
+  return v;
+}
+function cellSize(v) { return typeof v === 'string' ? v.length : 8; }
+
+function runStatement(core, sql, limit, budget) {
+  budget = budget || { chars: 0 };
   return new Promise((resolve, reject) => {
     const sets = [];
     let cur = null;
-    const q = core.query({ sql, rowsAsArray: true, timeout: (config.maxStatementTime + 20) * 1000 });
+    // Der Server bricht nach MAX_STATEMENT_TIME ab; kann die Sitzung das abschalten
+    // (SET SESSION max_statement_time = 0), greift spaetestens diese Zeitgrenze (danach KILL).
+    const q = core.query({ sql, rowsAsArray: true, timeout: (config.maxStatementTime + 5) * 1000 });
     q.on('error', reject);
     q.on('fields', (fields) => {
       if (!fields) return;
@@ -49,8 +68,11 @@ function runStatement(core, sql, limit) {
     q.on('result', (row) => {
       if (Array.isArray(row) && cur) {
         cur.total++;
-        if (cur.rows.length < limit) cur.rows.push(row.map(v => (Buffer.isBuffer(v) ? '0x' + v.toString('hex') : v)));
-        else cur.truncated = true;
+        if (cur.rows.length < limit && budget.chars < MAX_RESULT_CHARS) {
+          const r = row.map(cell);
+          for (const v of r) budget.chars += cellSize(v);
+          cur.rows.push(r);
+        } else cur.truncated = true;
       } else if (row && typeof row === 'object' && !Array.isArray(row)) {
         cur = null;
         sets.push({ type: 'ok', affectedRows: row.affectedRows, insertId: row.insertId, info: row.info || '', warnings: row.warningStatus || 0 });
@@ -62,7 +84,8 @@ function runStatement(core, sql, limit) {
 
 async function runScript(user, database, sqlText, opts = {}) {
   const started = Date.now();
-  const statements = split(sqlText);
+  const statements = opts.statements || split(sqlText);
+  const budget = { chars: 0 };
   const results = [];
   let error = null;
   let currentDb = database || null;
@@ -77,8 +100,13 @@ async function runScript(user, database, sqlText, opts = {}) {
     for (let i = 0; i < statements.length; i++) {
       const st = statements[i];
       const t0 = Date.now();
+      if (t0 - started > MAX_SCRIPT_MS) {
+        error = { index: i, line: st.line, sql: st.sql.length > 500 ? st.sql.slice(0, 500) + ' …' : st.sql,
+          message: `Das Skript läuft zu lange (über ${MAX_SCRIPT_MS / 60000} Minuten) und wurde vor dieser Anweisung abgebrochen.`, errno: null, code: 'SCRIPT_TIMEOUT', hint: null };
+        break;
+      }
       try {
-        const sets = await runStatement(core, st.sql, opts.limit || config.maxResultRows);
+        const sets = await runStatement(core, st.sql, opts.limit || config.maxResultRows, budget);
         const ms = Date.now() - t0;
         let warnings = [];
         if (sets.some(s => s.warnings)) {
@@ -118,4 +146,4 @@ async function runScript(user, database, sqlText, opts = {}) {
   return { results, error, currentDb, durationMs, statements: statements.length };
 }
 
-module.exports = { runScript };
+module.exports = { runScript, runStatement };

@@ -1,6 +1,6 @@
 # SQL-Labor – SQL-Lernserver für Lernfeld 5
 
-Ersetzt im Lernfeld 5 („Software zur Verwaltung von Daten anpassen“) die lokale XAMPP-Installation.
+Ersetzt im Lernfeld 5 („Software zur Verwaltung von Daten anpassen“) die lokale Datenbank-Installation auf den Schülerrechnern.
 Jede Schülerin und jeder Schüler bekommt ein eigenes Login und einen eigenen, abgeschotteten
 MariaDB-Bereich, in dem beliebiges SQL ausgeführt werden kann. Lernmaterial, Übungen und moderne
 Beispiel-Datenbanken sind direkt eingebaut, SuS können im Team an gemeinsamen Datenbanken arbeiten.
@@ -72,7 +72,7 @@ Neue `install.sh` genauso auf den Server bringen und `sudo bash install.sh` erne
 | Backup einspielen | `gunzip -c backups/<datei>.sql.gz \| docker compose exec -T -e MYSQL_PWD=<DB_ROOT_PASSWORD> db mariadb -uroot` |
 
 Die Konfiguration steht in `/opt/sql-labor/.env` (Domain, E-Mail, Datenbank-Root-Passwort,
-Grenzwerte wie `MAX_STATEMENT_TIME`). Nach Änderungen: `docker compose up -d`.
+Grenzwerte wie `MAX_STATEMENT_TIME`, `MAX_DB_MB` = Speicher pro Konto in MB, `MAX_DBS` = Datenbanken pro Konto). Nach Änderungen: `docker compose up -d`.
 
 ---
 
@@ -89,7 +89,7 @@ Admin und Lehrkräfte haben zusätzlich alle Funktionen der SuS (eigener Datenba
 ## Bedienung
 
 ### Lehrkräfte
-- **SuS anlegen:** ein Vorname pro Zeile (optional `Vorname; Gruppe`). Benutzername und Passwort
+- **SuS anlegen:** Gruppe aus der Liste wählen oder neu anlegen, dann ein Vorname pro Zeile (optional `Vorname; Gruppe`). Benutzername und Passwort
   (z. B. `tiger-wolke-42`) werden erzeugt, danach lassen sich **Zugangskarten drucken**.
 - **Arbeit einsehen:** Klick auf eine Person → Datenbanken mit Struktur und Daten, Export als .sql,
   Sicherungspunkte, Editor-Tabs, kompletter Abfrageverlauf, SQL im Kontext der Person ausführen.
@@ -103,17 +103,18 @@ Admin und Lehrkräfte haben zusätzlich alle Funktionen der SuS (eigener Datenba
 ### Schüler:innen
 - **SQL-Labor:** Editor mit Syntaxhervorhebung und Autovervollständigung, Tabellenübersicht mit PK/FK,
   Ergebnisse pro Anweisung, verständliche Fehlermeldungen mit Tipps.
-- **Mehrere Tabs**, jeder mit eigener Datenbank; die Tabs liegen auf dem Server und synchronisieren
+- **Mehrere Tabs**, jeder mit eigener Datenbank, auf Wunsch zwei Tabs nebeneinander; die Tabs liegen auf dem Server und synchronisieren
   sich live zwischen Browser-Tabs und Geräten.
 - **Flexibles Layout:** Trennlinien ziehen (mit Einrasten), Seitenleiste links/rechts/eingeklappt,
   Ergebnisse unten oder rechts. Tastenkürzel passend zu Mac (⌘ ↩) bzw. Windows/Linux (Strg+Enter).
-- **Lernkapitel neben dem Editor**, Beispiele per Klick in neuem oder aktuellem Tab.
+- **Lernkapitel neben dem Editor**, Beispiele per Klick in neuem oder aktuellem Tab, Volltextsuche im Lernmaterial.
+- **Verlauf mit Suche** (Text, Datenbank, nur Fehler).
 - **Eigene Datenbanken** `<benutzername>_…`, Beispiel-Datenbanken per Klick, Import/Export von .sql,
   Datenbanken löschen (auch leere), alles zurücksetzen.
-- **Teamarbeit:** andere zu einer eigenen Datenbank einladen (👥), gemeinsame Tabs mit Live-Cursorn,
+- **Teamarbeit:** andere zu einer eigenen Datenbank einladen (auch Lehrkräfte), gemeinsame Tabs mit Live-Cursorn,
   farbige Ansicht „Wer hat was geschrieben“.
 - **Versionen:** Versionsverlauf pro Tab (automatisch und von Hand) mit Urheber pro Zeichen,
-  Sicherungspunkte für Datenbanken (📸) zum Wiederherstellen.
+  Sicherungspunkte für Datenbanken zum Wiederherstellen.
 - **Einführungstour** beim ersten Start und Tutorial „Deine erste Datenbank“.
 
 ### Lernmaterial

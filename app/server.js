@@ -6,8 +6,9 @@ const config = require('./lib/config');
 const { adminPool, initMeta, studentConnection, M } = require('./lib/db');
 const auth = require('./lib/auth');
 const sus = require('./lib/sus');
-const { runScript } = require('./lib/exec');
-const { dumpDatabase } = require('./lib/dump');
+const { runScript, runStatement } = require('./lib/exec');
+const { split } = require('./lib/splitter');
+const { dumpDatabase, dumpObjects, restoreObjects } = require('./lib/dump');
 const materials = require('./lib/materials');
 const live = require('./lib/live');
 const zlib = require('zlib');
@@ -24,6 +25,10 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'same-origin');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  if (config.cookieSecure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  if (req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store');
   next();
 });
 
@@ -50,6 +55,7 @@ app.get('/api/me', wrap(async (req, res) => {
 app.post('/api/password', anyUser, wrap(auth.changePassword));
 
 app.get('/api/materials', anyUser, (req, res) => res.json(materials.index()));
+app.get('/api/materials-search', anyUser, (req, res) => res.json(materials.search(String(req.query.q || '').slice(0, 100))));
 app.get('/api/materials/:id', anyUser, (req, res) => {
   const m = materials.get(req.params.id);
   if (!m) return res.status(404).json({ error: 'Nicht gefunden' });
@@ -100,6 +106,75 @@ async function dbUsers(db) {
 async function notifyDb(db, event, data) { for (const id of await dbUsers(db)) live.toUser(id, event, data); }
 async function logInfo(userId, db, text, info) {
   await adminPool.query(`INSERT INTO ${M}.query_log (user_id, db_name, sql_text, ok, info) VALUES (?,?,?,1,?)`, [userId, db, text, info]);
+}
+
+// Liest Tabelleninhalte mit dem MariaDB-Konto eines Kontos – niemals ueber die root-Verbindung:
+// Eine Sicht mit SQL SECURITY INVOKER, die eine selbst geschriebene Funktion (ebenfalls INVOKER) aufruft,
+// wuerde sonst mit root-Rechten laufen (z. B. mysql.user auslesen oder sich selbst zum Admin machen).
+async function queryAs(user, db, sql, limit) {
+  const conn = await studentConnection(user, db);
+  try {
+    const sets = await runStatement(conn.connection, sql, limit);
+    return sets.find(x => x.type === 'rows') || { columns: [], rows: [] };
+  } catch (e) {
+    const err = new Error(e.sqlMessage || e.message); err.status = 400; throw err;
+  } finally { try { await conn.end(); } catch (_) { try { conn.destroy(); } catch (__) { /* egal */ } } }
+}
+
+// ---- Speicher-Grenzen (Schutz gegen volllaufende Festplatte). Bewusst einfach gehalten:
+// Ist ein Konto ueber der Grenze, sind nur noch Anweisungen erlaubt, die Platz schaffen oder nur lesen.
+const quotaCache = new Map(); // username -> { t, bytes, count }
+async function usageOf(username) {
+  const c = quotaCache.get(username);
+  if (c && Date.now() - c.t < 15000) return c;
+  const dbs = await sus.listStudentDbs(username);
+  const u = { t: Date.now(), bytes: dbs.reduce((a, d) => a + d.bytes, 0), count: dbs.length };
+  quotaCache.set(username, u);
+  return u;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of quotaCache) if (now - v.t > 60000) quotaCache.delete(k); }, 60000).unref();
+function stmtHead(sql) {
+  let t = String(sql);
+  for (;;) { // fuehrende Kommentare entfernen (ausfuehrbare /*! ... */ bleiben stehen)
+    const m = /^\s*(?:--[^\n]*(?:\n|$)|#[^\n]*(?:\n|$)|\/\*(?!!)[\s\S]*?\*\/)/.exec(t);
+    if (!m || !m[0]) break;
+    t = t.slice(m[0].length);
+  }
+  return t.trimStart();
+}
+const QUOTA_ALLOWED = /^(drop|delete|truncate|show|describe|desc|use|select)\b/i;
+async function quotaError(user, db, sql, { createsDb = false } = {}) {
+  const names = [user.username];
+  if (db && !sus.ownsDb(user.username, db)) names.push(String(db).split('_')[0]);
+  const stmts = sql === null ? [] : split(sql).map(s => stmtHead(s.sql));
+  for (const name of names) {
+    const u = await usageOf(name);
+    if (u.bytes > config.maxDbMb * 1024 * 1024 && (createsDb || stmts.some(h => !QUOTA_ALLOWED.test(h)))) {
+      return `Der Speicherplatz ist voll (${Math.round(u.bytes / 1048576)} MB von ${config.maxDbMb} MB${name !== user.username ? ' bei ' + name : ''}). ` +
+        'Lösche zuerst Tabellen oder Datenbanken (DROP, DELETE, TRUNCATE) – bis dahin sind nur lesende Befehle erlaubt.';
+    }
+    if (name === user.username && u.count >= config.maxDbs &&
+        (createsDb || stmts.some(h => /^create\s+(?:or\s+replace\s+)?(?:database|schema)\b/i.test(h) || (/^create\b/i.test(h) && h.includes('/*!')) || h.startsWith('/*!')))) {
+      return `Du hast schon ${u.count} Datenbanken (höchstens ${config.maxDbs}). Lösche zuerst eine, bevor du eine neue anlegst.`;
+    }
+  }
+  return null;
+}
+
+// ---- Geteilte Datenbanken: Routinen mit SQL SECURITY INVOKER laufen mit den Rechten der Person, die sie
+// aufruft. Ein Teammitglied koennte so eine Funktion (z. B. in einer Sicht versteckt) anlegen, die beim
+// Aufruf durch die Eigentuemerin oder eine Lehrkraft deren PRIVATE Datenbanken ausliest. Darum werden
+// solche Routinen in geteilten Datenbanken auf SQL SECURITY DEFINER umgestellt (laufen dann mit den
+// Rechten ihres Erstellers). Wird vor und nach jeder Ausfuehrung geprueft.
+async function hardenSharedRoutines() {
+  const [rows] = await adminPool.query(
+    `SELECT ROUTINE_SCHEMA AS db, ROUTINE_NAME AS name, ROUTINE_TYPE AS type FROM information_schema.ROUTINES
+      WHERE SECURITY_TYPE = 'INVOKER' AND ROUTINE_SCHEMA IN (SELECT db_name FROM ${M}.shares WHERE status = 'accepted')`);
+  for (const r of rows) {
+    const q = id => '`' + String(id).replace(/`/g, '``') + '`';
+    try { await adminPool.query(`ALTER ${r.type === 'FUNCTION' ? 'FUNCTION' : 'PROCEDURE'} ${q(r.db)}.${q(r.name)} SQL SECURITY DEFINER`); }
+    catch (e) { console.error('Routine nicht umgestellt', r.db, r.name, e.message); }
+  }
 }
 
 async function dbExists(db) {
@@ -171,8 +246,13 @@ app.post('/api/run', student, wrap(async (req, res) => {
   if (!sql.trim()) return res.status(400).json({ error: 'Kein SQL eingegeben.' });
   if (Buffer.byteLength(sql) > config.maxSqlBytes) return res.status(413).json({ error: 'Das SQL ist zu groß.' });
   const src = req.body.src && typeof req.body.src === 'object' ? req.body.src : {};
-  if (db) { await needDbAccess(req.user, db); if (!(await dbExists(db))) return res.json(await runScript(req.user, null, sql, { src })); }
+  if (db) await needDbAccess(req.user, db);
+  const qe = await quotaError(req.user, db, sql);
+  if (qe) return res.status(400).json({ error: qe });
+  await hardenSharedRoutines();
+  if (db) { if (!(await dbExists(db))) return res.json(await runScript(req.user, null, sql, { src })); }
   const r = await runScript(req.user, db, sql, { src });
+  await hardenSharedRoutines();
   // Andere Tabs und Teammitglieder ueber Aenderungen informieren
   if (/\b(create|alter|drop|rename|insert|update|delete|truncate|replace|load)\b/i.test(sql)) {
     const changed = new Set([db, r.currentDb].filter(Boolean));
@@ -187,9 +267,13 @@ app.post('/api/import', student, wrap(async (req, res) => {
   const db = req.body.db ? String(req.body.db) : null;
   if (Buffer.byteLength(sql) > config.maxSqlBytes) return res.status(413).json({ error: 'Die Datei ist zu groß.' });
   if (db) await needDbAccess(req.user, db);
+  const qe = await quotaError(req.user, db, sql);
+  if (qe) return res.status(400).json({ error: qe });
   const name = String(req.body.filename || 'datei.sql').slice(0, 100);
   const { sql: fixed, renamed } = req.body.rename === false ? { sql, renamed: [] } : renameForeignDbs(sql, req.user.username);
+  await hardenSharedRoutines();
   const r = await runScript(req.user, db, fixed, { quiet: true, logText: `-- [Import: ${name}]\n` + fixed.slice(0, 200000) });
+  await hardenSharedRoutines();
   r.renamed = renamed;
   res.json(r);
 }));
@@ -204,6 +288,8 @@ app.post('/api/createdb', student, wrap(async (req, res) => {
   const suffix = String(req.body.name || '').trim().toLowerCase();
   if (!/^[a-z0-9_]{1,40}$/.test(suffix)) return res.status(400).json({ error: 'Name nur aus a–z, 0–9 und _ (max. 40 Zeichen).' });
   const db = `${req.user.username}_${suffix}`;
+  const qe = await quotaError(req.user, null, null, { createsDb: true });
+  if (qe) return res.status(400).json({ error: qe });
   const r = await runScript(req.user, null, `CREATE DATABASE \`${db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`);
   if (r.error) return res.status(400).json({ error: r.error.message });
   res.json({ ok: true, db });
@@ -218,6 +304,7 @@ app.post('/api/dropdb', student, wrap(async (req, res) => {
   await logInfo(req.user.id, db, `-- [Datenbank gelöscht: ${db}]`, 'Datenbank gelöscht');
   for (const id of members) live.toUser(id, 'dbchange', { db: null, by: req.user.username });
   live.toUser(req.user.id, 'shares', {});
+  await recheckLive(members);
   res.json({ ok: true });
 }));
 
@@ -229,7 +316,7 @@ app.post('/api/reset', student, wrap(async (req, res) => {
 }));
 
 app.get('/api/templates', anyUser, (req, res) => res.json(TEMPLATES.filter(t => !t.hidden || req.query.all === '1')
-  .map(t => ({ id: t.id, title: t.title, description: t.description, icon: t.icon || '🗄️', tags: t.tags || [], hidden: !!t.hidden }))));
+  .map(t => ({ id: t.id, title: t.title, description: t.description, icon: t.icon || 'db', tags: t.tags || [], hidden: !!t.hidden }))));
 
 async function loadTemplate(user, id) {
   const t = TEMPLATES.find(x => x.id === id);
@@ -243,6 +330,10 @@ async function loadTemplate(user, id) {
 }
 
 app.post('/api/templates/load', student, wrap(async (req, res) => {
+  // Neu laden einer vorhandenen Beispiel-Datenbank ersetzt sie nur – das ist immer erlaubt.
+  const tdb = `${req.user.username}_${String(req.body.id || '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 40)}`;
+  const qe = (await dbExists(tdb)) ? null : await quotaError(req.user, null, null, { createsDb: true });
+  if (qe) return res.status(400).json({ error: qe });
   const r = await loadTemplate(req.user, String(req.body.id || ''));
   if (r.error) return res.status(500).json({ error: r.error.message });
   res.json({ ok: true, db: r.db });
@@ -251,16 +342,30 @@ app.post('/api/templates/load', student, wrap(async (req, res) => {
 app.get('/api/count', student, wrap(async (req, res) => {
   const db = String(req.query.db || ''), table = String(req.query.table || '');
   await needDbAccess(req.user, db);
-  const [ok] = await adminPool.query('SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?', [db, table]);
+  const [ok] = await adminPool.query(`SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND TABLE_TYPE = 'BASE TABLE'`, [db, table]);
   if (!ok[0].n) return res.json({ exists: false, count: 0 });
-  const [r] = await adminPool.query(`SELECT COUNT(*) AS n FROM \`${db}\`.\`${table.replace(/`/g, '``')}\``);
-  res.json({ exists: true, count: Number(r[0].n) });
+  // Mit dem Konto der SuS zaehlen, NICHT als root (siehe queryAs)
+  const set = await queryAs(req.user, db, `SELECT COUNT(*) FROM \`${db}\`.\`${table.replace(/`/g, '``')}\``, 1);
+  res.json({ exists: true, count: Number(set.rows[0][0]) });
 }));
 
 app.get('/api/history', student, wrap(async (req, res) => {
+  // Suche: q (Text im SQL), db (Datenbank), status (ok|err); ohne Filter die letzten 100
+  const where = ['user_id = ?'], args = [req.user.id];
+  const q = String(req.query.q || '').trim().slice(0, 200);
+  if (q) { where.push("sql_text LIKE ? ESCAPE '!'"); args.push('%' + q.replace(/[!%_]/g, m => '!' + m) + '%'); }
+  const db = String(req.query.db || '').slice(0, 64);
+  if (db) { where.push('db_name = ?'); args.push(db); }
+  if (req.query.status === 'ok') where.push('ok = 1');
+  if (req.query.status === 'err') where.push('ok = 0');
+  const limit = (q || db || req.query.status) ? 300 : 100;
   const [rows] = await adminPool.query(
     `SELECT id, db_name, LEFT(sql_text, 4000) AS sql_text, ok, info, duration_ms, created_at, src_typed, src_pasted, src_app, src_team, paste_events FROM ${M}.query_log
-      WHERE user_id = ? ORDER BY id DESC LIMIT 100`, [req.user.id]);
+      WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ${limit}`, args);
+  res.json(rows);
+}));
+app.get('/api/history/dbs', student, wrap(async (req, res) => {
+  const [rows] = await adminPool.query(`SELECT db_name, COUNT(*) AS n FROM ${M}.query_log WHERE user_id = ? AND db_name IS NOT NULL AND db_name <> '' GROUP BY db_name ORDER BY db_name`, [req.user.id]);
   res.json(rows);
 }));
 
@@ -288,14 +393,18 @@ app.post('/api/live/cursor', anyUser, (req, res) => {
 
 // ---------------------------------------------------------------- Editor-Dokumente (Tabs)
 async function docRow(id) {
-  const [r] = await adminPool.query(`SELECT d.*, u.username AS owner_username, u.vorname AS owner_vorname FROM ${M}.docs d JOIN ${M}.users u ON u.id = d.owner_id WHERE d.id = ?`, [Number(id)]);
+  const [r] = await adminPool.query(`SELECT d.*, u.username AS owner_username, u.vorname AS owner_vorname, u.role AS owner_role FROM ${M}.docs d JOIN ${M}.users u ON u.id = d.owner_id WHERE d.id = ?`, [Number(id)]);
   return r[0] || null;
 }
 async function canEditDoc(user, d) {
   if (d.owner_id === user.id) return true;
   return !!(d.shared && d.db_name && await dbAccess(user, d.db_name));
 }
-async function canReadDoc(user, d) { return auth.isStaff(user) || canEditDoc(user, d); }
+// Lehrkraefte duerfen die Tabs von SuS einsehen (nicht die von anderen Lehrkraeften/Admin), der Admin alle.
+async function canReadDoc(user, d) {
+  if (user.role === 'admin' || (auth.isStaff(user) && d.owner_role === 'student')) return true;
+  return canEditDoc(user, d);
+}
 async function needDoc(user, id, edit) {
   const d = await docRow(id);
   if (!d || !(await (edit ? canEditDoc(user, d) : canReadDoc(user, d)))) { const e = new Error('Dokument nicht gefunden'); e.status = 404; throw e; }
@@ -309,6 +418,15 @@ function docJson(d, st, userId) {
 }
 async function docMembers(d) { return d.shared && d.db_name ? dbUsers(d.db_name) : [d.owner_id]; }
 async function notifyDocList(d) { for (const id of await docMembers(d)) live.toUser(id, 'docs', { doc: d.id }); }
+// Nach Rechte-Aenderungen (Team verlassen, Tab nicht mehr geteilt, DB geloescht) die Live-Abos pruefen,
+// damit Aenderungen/Cursor fremder Tabs nicht weiter an Konten ohne Zugriff gehen.
+async function recheckLive(userIds) {
+  for (const uid of new Set(userIds)) {
+    const [u] = await adminPool.query(`SELECT * FROM ${M}.users WHERE id = ?`, [uid]);
+    if (!u[0]) continue;
+    await live.revalidate(uid, async id => { const d = await docRow(id); return !!d && await canReadDoc(u[0], d); });
+  }
+}
 
 app.get('/api/docs', student, wrap(async (req, res) => {
   const [rows] = await adminPool.query(
@@ -366,6 +484,7 @@ app.post('/api/docs/:id/meta', student, wrap(async (req, res) => {
   await adminPool.query(`UPDATE ${M}.docs SET name = ?, db_name = ?, shared = ? WHERE id = ?`, [st.name, st.dbName, st.shared ? 1 : 0, d.id]);
   await notifyDocList(before);
   if (st.shared) await notifyDocList({ ...d, shared: 1, db_name: st.dbName });
+  if (before.shared && !st.shared) await recheckLive(await docMembers(before));
   live.toDoc(d.id, 'meta', { doc: d.id, name: st.name, db: st.dbName, shared: st.shared });
   res.json({ ok: true });
 }));
@@ -444,7 +563,7 @@ app.post('/api/docs/:id/versions/:vid/restore', student, wrap(async (req, res) =
 
 // ---------------------------------------------------------------- Teamarbeit (Einladungen)
 app.get('/api/classmates', student, wrap(async (req, res) => {
-  const [rows] = await adminPool.query(`SELECT id, username, vorname, gruppe FROM ${M}.users WHERE role = 'student' AND id <> ? ORDER BY gruppe, vorname`, [req.user.id]);
+  const [rows] = await adminPool.query(`SELECT id, username, vorname, gruppe, role FROM ${M}.users WHERE id <> ? ORDER BY role = 'student', gruppe, vorname`, [req.user.id]);
   const online = live.onlineUserIds();
   res.json(rows.map(r => ({ ...r, online: online.has(r.id) })));
 }));
@@ -471,7 +590,7 @@ app.post('/api/shares/invite', student, wrap(async (req, res) => {
   if (cnt.n + ids.length > 8) return res.status(400).json({ error: 'Höchstens 8 Teammitglieder pro Datenbank.' });
   const invited = [];
   for (const id of ids) {
-    const [u] = await adminPool.query(`SELECT id, username, vorname FROM ${M}.users WHERE id = ? AND role = 'student' AND id <> ?`, [id, req.user.id]);
+    const [u] = await adminPool.query(`SELECT id, username, vorname FROM ${M}.users WHERE id = ? AND id <> ?`, [id, req.user.id]);
     if (!u[0]) continue;
     const [ex] = await adminPool.query(`SELECT id, status FROM ${M}.shares WHERE db_name = ? AND member_id = ?`, [db, id]);
     if (ex[0] && ['pending', 'accepted'].includes(ex[0].status)) continue;
@@ -505,6 +624,7 @@ app.post('/api/shares/:id/accept', student, wrap(async (req, res) => {
   if (!(await dbExists(s.db_name))) return res.status(400).json({ error: 'Die Datenbank gibt es nicht mehr.' });
   await sus.grantShare(s.db_name, req.user.db_user);
   await adminPool.query(`UPDATE ${M}.shares SET status = 'accepted', responded_at = NOW() WHERE id = ?`, [s.id]);
+  await hardenSharedRoutines();
   await logInfo(req.user.id, s.db_name, `-- [Team beigetreten: ${s.db_name}]`, 'Team: angenommen');
   for (const id of await dbUsers(s.db_name)) { live.toUser(id, 'shares', {}); live.toUser(id, 'docs', {}); }
   res.json({ ok: true, db: s.db_name });
@@ -527,17 +647,20 @@ app.post('/api/shares/:id/remove', student, wrap(async (req, res) => {
   await adminPool.query(`UPDATE ${M}.shares SET status = 'removed', ended_at = NOW() WHERE id = ?`, [s.id]);
   await logInfo(req.user.id, s.db_name, s.member_id === req.user.id ? `-- [Team verlassen: ${s.db_name}]` : `-- [Aus Team entfernt: ${m[0] ? m[0].vorname : '?'} (${s.db_name})]`, 'Team: beendet');
   for (const id of new Set([...notify, s.member_id])) { live.toUser(id, 'shares', {}); live.toUser(id, 'docs', {}); live.toUser(id, 'dbchange', { db: null }); }
+  await recheckLive([s.member_id]);
   res.json({ ok: true });
 }));
 
 // ---------------------------------------------------------------- Sicherungspunkte von Datenbanken
 async function snapshotDb(user, db, label) {
-  const dump = await dumpDatabase(db, { withCreateDb: false });
-  if (Buffer.byteLength(dump) > 8 * 1024 * 1024) { const e = new Error('Die Datenbank ist für einen Sicherungspunkt zu groß (max. 8 MB).'); e.status = 400; throw e; }
+  // Tabellen + Daten als SQL; Sichten, Routinen und Trigger getrennt mit ihrem DEFINER (siehe lib/dump.js)
+  const dump = await dumpDatabase(db, { withCreateDb: false, skipObjects: true, maxDataBytes: 24 * 1024 * 1024 });
+  const objects = JSON.stringify(await dumpObjects(db));
+  if (Buffer.byteLength(dump) + Buffer.byteLength(objects) > 8 * 1024 * 1024) { const e = new Error('Die Datenbank ist für einen Sicherungspunkt zu groß (max. 8 MB).'); e.status = 400; throw e; }
   const [[t]] = await adminPool.query('SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?', [db]);
   const gz = zlib.gzipSync(dump);
-  const [r] = await adminPool.query(`INSERT INTO ${M}.db_snapshots (db_name, label, dump, bytes, tables, created_by) VALUES (?,?,?,?,?,?)`,
-    [db, label, gz, Buffer.byteLength(dump), t.n, user.id]);
+  const [r] = await adminPool.query(`INSERT INTO ${M}.db_snapshots (db_name, label, dump, objects, bytes, tables, created_by) VALUES (?,?,?,?,?,?,?)`,
+    [db, label, gz, zlib.gzipSync(objects), Buffer.byteLength(dump), t.n, user.id]);
   await adminPool.query(`DELETE FROM ${M}.db_snapshots WHERE db_name = ? AND id < (SELECT MIN(id) FROM (SELECT id FROM ${M}.db_snapshots WHERE db_name = ? ORDER BY id DESC LIMIT 20) x)`, [db, db]);
   return r.insertId;
 }
@@ -568,10 +691,19 @@ app.post('/api/snapshots/:id/restore', student, wrap(async (req, res) => {
   await adminPool.query(`CREATE DATABASE \`${db}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
   const sql = zlib.gunzipSync(r[0].dump).toString('utf8');
   const out = await runScript(req.user, db, sql, { quiet: true, logText: `-- [Sicherungspunkt wiederhergestellt: ${r[0].label || r[0].created_at}]` });
+  // Sichten/Routinen/Trigger mit dem Konto ihres urspruenglichen Eigentuemers anlegen (Sicherungspunkte ab 2.1;
+  // aeltere Sicherungspunkte enthalten sie noch im SQL-Text oben).
+  let warnings = [];
+  if (!out.error && r[0].objects) {
+    let objs = [];
+    try { objs = JSON.parse(zlib.gunzipSync(r[0].objects).toString('utf8')); } catch (_) { warnings.push('Sichten/Routinen/Trigger konnten nicht gelesen werden.'); }
+    warnings = warnings.concat(await restoreObjects(db, objs, req.user));
+  }
+  await hardenSharedRoutines();
   await notifyDb(db, 'dbchange', { db, by: req.user.username, vorname: req.user.vorname });
   await notifyDb(db, 'snapshots', { db });
   if (out.error) return res.status(500).json({ error: out.error.message });
-  res.json({ ok: true });
+  res.json({ ok: true, warnings });
 }));
 app.post('/api/snapshots/:id/delete', student, wrap(async (req, res) => {
   const [r] = await adminPool.query(`SELECT * FROM ${M}.db_snapshots WHERE id = ?`, [Number(req.params.id)]);
@@ -636,6 +768,12 @@ app.get('/api/admin/students/:id/docs', staff, wrap(async (req, res) => {
   res.json({ docs: own.concat(shared), teams });
 }));
 app.get('/api/admin/snapshots', staff, wrap(async (req, res) => {
+  // Lehrkraefte sehen nur Sicherungspunkte von SuS-Datenbanken, der Admin alle
+  if (req.user.role !== 'admin') {
+    const owner = String(req.query.db || '').split('_')[0];
+    const [o] = await adminPool.query(`SELECT role FROM ${M}.users WHERE username = ?`, [owner]);
+    if (!o[0] || o[0].role !== 'student') return res.status(403).json({ error: 'Keine Berechtigung' });
+  }
   const [rows] = await adminPool.query(
     `SELECT s.id, s.db_name, s.label, s.bytes, s.tables, s.created_at, u.vorname FROM ${M}.db_snapshots s LEFT JOIN ${M}.users u ON u.id = s.created_by WHERE s.db_name = ? ORDER BY s.id DESC`, [String(req.query.db || '')]);
   res.json(rows);
@@ -705,8 +843,9 @@ app.get('/api/admin/students/:id/table', staff, wrap(async (req, res) => {
   if (!sus.ownsDb(u.username, db)) return res.status(400).json({ error: 'Ungültige Datenbank' });
   const [ok] = await adminPool.query('SELECT COUNT(*) AS n FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?', [db, table]);
   if (!ok[0].n) return res.status(404).json({ error: 'Tabelle nicht gefunden' });
-  const [rows, fields] = await adminPool.query({ sql: `SELECT * FROM \`${db}\`.\`${table.replace(/`/g, '``')}\` LIMIT 200`, rowsAsArray: true });
-  res.json({ columns: fields.map(f => f.name), rows: rows.map(r => r.map(v => (Buffer.isBuffer(v) ? '0x' + v.toString('hex') : v))) });
+  // Mit dem Konto der SuS lesen, nicht als root (Sichten/Funktionen koennten sonst mit root-Rechten laufen)
+  const set = await queryAs(u, db, `SELECT * FROM \`${db}\`.\`${table.replace(/`/g, '``')}\` LIMIT 200`, 200);
+  res.json({ columns: set.columns, rows: set.rows });
 }));
 
 app.get('/api/admin/students/:id/export', staff, wrap(async (req, res) => {
@@ -805,7 +944,7 @@ app.post('/api/admin/teachers/:id/update', admin, wrap(async (req, res) => {
 }));
 app.post('/api/admin/teachers/:id/password', admin, wrap(async (req, res) => {
   const u = await loadTeacherById(req.params.id);
-  res.json({ password: await sus.resetPassword(u.id), username: u.username });
+  res.json({ password: await sus.resetPassword(u.id, true), username: u.username });
 }));
 app.post('/api/admin/teachers/:id/delete', admin, wrap(async (req, res) => {
   const u = await loadTeacherById(req.params.id);
@@ -821,7 +960,11 @@ app.get('/healthz', (req, res) => res.send('ok'));
 app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   const status = err.status || 500;
   if (status >= 500) console.error(err);
-  res.status(status).json({ error: status >= 500 ? 'Interner Fehler: ' + (err.sqlMessage || err.message) : err.message });
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Die Anfrage ist zu groß.' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Ungültige Anfrage.' });
+  // Interne Datenbankfehler (root-Verbindung) nicht nach aussen geben – sie stehen im Log.
+  const internalSql = status >= 500 && (err.sqlMessage || /^ER_|^PROTOCOL_|^ECONN/.test(String(err.code || '')));
+  res.status(status).json({ error: status >= 500 ? 'Interner Fehler' + (internalSql ? '.' : ': ' + err.message) : err.message });
 });
 
 (async () => {

@@ -287,3 +287,10 @@ table.list tr.click:hover td { background: var(--panel-2); }
   .card { box-shadow: none; border: 0; }
   .cred { break-inside: avoid; border: 1px dashed #999; }
 }
+
+/* Icons (Lucide) */
+.ic { display: inline-block; vertical-align: -0.18em; flex-shrink: 0; }
+.btn .ic, .badge .ic { vertical-align: -0.15em; }
+h1 .ic, h2 .ic, h3 .ic { vertical-align: -0.12em; margin-right: 2px; color: var(--accent); }
+.badge { white-space: nowrap; }
+.article .ic { color: var(--accent); }

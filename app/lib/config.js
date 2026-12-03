@@ -26,4 +26,7 @@ module.exports = {
   maxResultRows: parseInt(req('MAX_RESULT_ROWS', '1000'), 10),
   maxSqlBytes: parseInt(req('MAX_SQL_BYTES', String(5 * 1024 * 1024)), 10),
   sessionHours: parseInt(req('SESSION_HOURS', '12'), 10),
+  // Speicherplatz pro Konto (Summe aller eigenen Datenbanken) und Anzahl Datenbanken
+  maxDbMb: parseInt(req('MAX_DB_MB', '300'), 10),
+  maxDbs: parseInt(req('MAX_DBS', '50'), 10),
 };

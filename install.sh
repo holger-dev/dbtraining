@@ -60,7 +60,8 @@ if [ -f "$EXISTING_ENV" ]; then
   if [ -d "$APP_DIR" ] && command -v docker >/dev/null 2>&1 && (cd "$APP_DIR" && docker compose ps --status running db 2>/dev/null | grep -q db); then
     mkdir -p "$APP_DIR/backups"; chmod 700 "$APP_DIR/backups"
     PRE="$APP_DIR/backups/vor-update_${OLD_VERSION}_$(date +%F_%H%M).sql.gz"
-    if (cd "$APP_DIR" && docker compose exec -T -e MYSQL_PWD="$DB_ROOT_PASSWORD" db \
+    ( umask 077; : > "$PRE" )
+    if (cd "$APP_DIR" && MYSQL_PWD="$DB_ROOT_PASSWORD" docker compose exec -T -e MYSQL_PWD db \
           mariadb-dump -uroot --all-databases --single-transaction --routines --triggers --events) | gzip > "$PRE" && [ -s "$PRE" ]; then
       c_ok "Backup vor dem Update: $PRE"
     else
@@ -128,6 +129,7 @@ NEW_ADMIN_PW=""
 if [ ! -f "$APP_DIR/.env" ]; then
   DB_ROOT_PASSWORD=$(openssl rand -base64 36 | tr -dc 'A-Za-z0-9' | head -c 40)
   NEW_ADMIN_PW=$(openssl rand -base64 18 | tr -dc 'A-Za-z0-9' | head -c 16)
+  ( umask 077; : > "$APP_DIR/.env" )   # Datei sofort nur fuer root lesbar anlegen, erst dann Geheimnisse hineinschreiben
   cat > "$APP_DIR/.env" <<EOF
 # SQL-Labor – Konfiguration (geheim halten!)
 DOMAIN=${DOMAIN}
@@ -144,6 +146,7 @@ EOF
   chmod 600 "$APP_DIR/.env"
   c_ok "Konfiguration $APP_DIR/.env angelegt."
 fi
+chmod 600 "$APP_DIR/.env"   # auch bei aelteren Installationen: Passwoerter nur fuer root lesbar
 
 # ---------------------------------------------------------------- DNS-Pruefung
 SERVER_IP=$(curl -fsS4 --max-time 5 https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')
@@ -174,10 +177,11 @@ cat > /usr/local/bin/sql-labor-backup <<'EOF'
 #!/usr/bin/env bash
 # Taegliches Backup aller Datenbanken (inkl. SuS-Datenbanken und Konten), 14 Tage aufbewahrt.
 set -euo pipefail
+umask 077
 cd /opt/sql-labor
 DB_ROOT_PASSWORD=$(sed -n 's/^DB_ROOT_PASSWORD=//p' .env | tail -n1 | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")
 TS=$(date +%F_%H%M)
-docker compose exec -T -e MYSQL_PWD="$DB_ROOT_PASSWORD" db \
+MYSQL_PWD="$DB_ROOT_PASSWORD" docker compose exec -T -e MYSQL_PWD db \
   mariadb-dump -uroot --all-databases --single-transaction --routines --triggers --events \
   | gzip > "backups/sql-labor_$TS.sql.gz"
 find backups -name 'sql-labor_*.sql.gz' -mtime +14 -delete

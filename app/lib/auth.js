@@ -24,21 +24,23 @@ function setCookie(res, value, maxAgeSec) {
 }
 
 // --- einfache Bremse gegen Passwort-Raten (pro IP und pro Benutzername) ---
+// Pro Benutzername 10 Fehlversuche in 10 Minuten. Pro IP-Adresse 100: In der Schule sitzt meist die
+// ganze Klasse hinter EINER oeffentlichen Adresse – ein zu niedriges IP-Limit sperrt sonst alle aus.
 const attempts = new Map();
-function tooMany(key) {
+function tooMany(key, max) {
   const now = Date.now();
   const a = (attempts.get(key) || []).filter(t => now - t < 10 * 60 * 1000);
-  attempts.set(key, a);
-  return a.length >= 10;
+  if (a.length) attempts.set(key, a); else attempts.delete(key);
+  return a.length >= max;
 }
 function noteFail(key) { const a = attempts.get(key) || []; a.push(Date.now()); attempts.set(key, a); }
 setInterval(() => { const now = Date.now(); for (const [k, a] of attempts) if (!a.some(t => now - t < 600000)) attempts.delete(k); }, 60000).unref();
 
 async function login(req, res) {
-  const username = String(req.body.username || '').trim().toLowerCase();
-  const password = String(req.body.password || '');
+  const username = String(req.body.username || '').trim().toLowerCase().slice(0, 64);
+  const password = String(req.body.password || '').slice(0, 200);
   const ipKey = 'ip:' + req.ip, userKey = 'u:' + username;
-  if (tooMany(ipKey) || tooMany(userKey)) {
+  if (tooMany(ipKey, 100) || tooMany(userKey, 10)) {
     return res.status(429).json({ error: 'Zu viele Fehlversuche. Bitte 10 Minuten warten.' });
   }
   const [rows] = await adminPool.query(`SELECT * FROM ${M}.users WHERE username = ?`, [username]);

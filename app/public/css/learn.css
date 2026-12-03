@@ -80,3 +80,15 @@
 .lp-pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 26px; padding-top: 12px; border-top: 1px solid var(--line); }
 .lp-pager .btn { white-space: normal; text-align: left; line-height: 1.3; max-width: 49%; }
 .lp-pager .btn.primary { text-align: right; margin-left: auto; }
+
+/* Suche im Lernmaterial */
+.ln-search { margin-bottom: 10px; }
+.ls-results { display: flex; flex-direction: column; gap: 8px; }
+.ls-hit { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.ls-hit:hover, .ls-hit:focus-visible { border-color: var(--accent); box-shadow: var(--shadow); }
+.ls-title { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ls-snip { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.ls-results mark, mark.ls-mark { background: color-mix(in srgb, var(--accent) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.ls-results.compact { padding: 10px; }
+.lp-search { margin: 8px 0 0; }
+.lp-search, .ln-search { flex: none; }

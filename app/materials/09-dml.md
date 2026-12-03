@@ -47,7 +47,7 @@ WHERE kategorie_id = 5;
 SELECT name, preis FROM produkte WHERE kategorie_id = 5;
 ```
 
-> ⚠️ **Ohne `WHERE` werden ALLE Datensätze geändert!** Teste die Bedingung vorher mit einem `SELECT … WHERE …` – und lege vor großen Änderungen einen Sicherungspunkt 📸 an.
+> :ic-warn: **Ohne `WHERE` werden ALLE Datensätze geändert!** Teste die Bedingung vorher mit einem `SELECT … WHERE …` – und lege vor großen Änderungen einen Sicherungspunkt (:ic-snap:) an.
 
 ## DELETE – Datensätze löschen
 
@@ -58,7 +58,7 @@ DELETE FROM genres WHERE name = 'Horror';
 SELECT * FROM genres;
 ```
 
-> ⚠️ Auch hier gilt: **`DELETE FROM tabelle;` ohne WHERE löscht alles.** Im SQL-Labor kannst du zur Not die Beispiel-Datenbank neu laden.
+> :ic-warn: Auch hier gilt: **`DELETE FROM tabelle;` ohne WHERE löscht alles.** Im SQL-Labor kannst du zur Not die Beispiel-Datenbank neu laden.
 
 ## Fremdschlüssel beim Löschen
 
@@ -66,7 +66,7 @@ Ein Datensatz, auf den noch andere verweisen, kann nicht gelöscht werden. Zur N
 
 ```sql
 -- db: streaming
--- ⚠️ Absichtlicher Fehler 1451: Andere Datensätze (in wiedergaben) verweisen noch darauf.
+-- Achtung, absichtlicher Fehler 1451: Andere Datensätze (in wiedergaben) verweisen noch darauf.
 DELETE FROM nutzer WHERE benutzername = 'pixelpaula';
 ```
 

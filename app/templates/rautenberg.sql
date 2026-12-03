@@ -1,5 +1,5 @@
 -- Praxis Dr. Rautenberg – Startdatenbank für Szenario S4 (aus dem Lernfeld 5)
--- Ursprünglich als HeidiSQL-Export für XAMPP (S4_rautenberg_start.sql).
+-- Startdatenbank für Szenario S4 (S4_rautenberg_start.sql).
 -- Auf dem Lernserver wird sie direkt in deine Datenbank <name>_rautenberg geladen.
 
 SET FOREIGN_KEY_CHECKS = 0;

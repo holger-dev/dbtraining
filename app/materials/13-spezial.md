@@ -12,7 +12,7 @@ kurz: LIKE mit Platzhaltern, IN, BETWEEN, NULL-Werte und Unterabfragen.
 | beliebig viele Zeichen | `%` | `*` |
 | genau ein Zeichen | `_` | `?` |
 
-> ⚠️ In älteren Materialien stehen Access-Platzhalter wie `LIKE 'M*'`. In MariaDB findet das nichts – nimm `%` und `_`.
+> :ic-warn: In älteren Materialien stehen Access-Platzhalter wie `LIKE 'M*'`. In MariaDB findet das nichts – nimm `%` und `_`.
 
 ```sql
 -- db: fortbildung
@@ -96,7 +96,7 @@ In der E-Sport-Liga bedeutet `NULL` bei den Punkten: **noch nicht gespielt**.
 ```sql
 -- db: esport
 SELECT match_id, heim_id, gast_id FROM matches WHERE punkte_heim IS NULL;   -- offene Matches
--- ⚠️ Typischer Denkfehler: "= NULL" ist nie wahr – diese Abfrage liefert 0 Zeilen
+-- Achtung, typischer Denkfehler: "= NULL" ist nie wahr – diese Abfrage liefert 0 Zeilen
 SELECT match_id, heim_id, gast_id FROM matches WHERE punkte_heim = NULL;
 ```
 

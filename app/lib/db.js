@@ -127,6 +127,8 @@ async function initMeta() {
     INDEX (db_name, id),
     FOREIGN KEY (created_by) REFERENCES ${M}.users(id) ON DELETE SET NULL
   ) ENGINE=InnoDB`);
+  // ---- ab Version 2.1: Sichten/Routinen/Trigger eines Sicherungspunkts getrennt mit ihrem DEFINER (gzip-JSON)
+  await adminPool.query(`ALTER TABLE ${M}.db_snapshots ADD COLUMN IF NOT EXISTS objects LONGBLOB NULL`);
   await adminPool.query(`DELETE FROM ${M}.sessions WHERE expires_at < NOW()`);
 }
 

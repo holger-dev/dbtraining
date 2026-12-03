@@ -1,5 +1,29 @@
 # Änderungen
 
+## 2.1.0 – 03.12.2026
+
+**Update von 2.0:** `sudo bash install.sh` erneut ausführen. Vorher wird automatisch ein Backup aller
+Datenbanken angelegt; Konten, Passwörter und Datenbanken bleiben unverändert.
+
+### Neu und geändert
+- Zwei Tabs nebeneinander (Schaltfläche in der Werkzeugleiste); Ausführen und Ergebnis beziehen sich auf die zuletzt angeklickte Spalte.
+- Suche unter „Mein Verlauf“ (Text, Datenbank, nur Fehler/erfolgreich), Treffer markiert, Einträge direkt im SQL-Labor öffnen.
+- Volltextsuche im Lernmaterial – auf der Lernseite und im Lernpanel neben dem Editor, Treffer werden im Kapitel markiert.
+- Teilen mit allen Konten, auch mit Lehrkräften und Admin; Einladungsliste nach Lehrkräften und Gruppen sortiert, Benutzername nur noch, wenn er sich vom Vornamen unterscheidet.
+- SuS anlegen und bearbeiten: vorhandene Gruppe aus einer Liste wählen oder neue anlegen.
+- Alle Emojis durch einheitliche Icons ersetzt; eigenes Symbol für Sicherungspunkte.
+- Hinweise auf die frühere XAMPP-/HeidiSQL-/phpMyAdmin-Installation entfernt.
+- Behoben: Editor reagierte nicht mehr, nachdem ein Bereich per Ziehen eingeklappt wurde.
+
+### Sicherheit
+- Tabellenanzeige und Zeilenzählung laufen mit den Rechten des jeweiligen Kontos statt als Datenbank-Root (verhindert Rechteausweitung über Funktionen in Views).
+- Sicherungspunkte stellen Trigger, Routinen und Views mit ihrem ursprünglichen Ersteller wieder her.
+- In geteilten Datenbanken laufen gespeicherte Funktionen immer mit den Rechten ihres Erstellers.
+- Grenzen gegen Überlastung: sehr große Ergebnisse, Gesamtlaufzeit eines Skripts, Größe von Export und Sicherungspunkten; Speichergrenzen pro Konto (`MAX_DB_MB`, Standard 300 MB, und `MAX_DBS`, Standard 50, in `.env` einstellbar).
+- Anmeldung: Sperre pro Benutzername statt für die ganze Schul-IP, längere Passwörter für Lehrkräfte und Admin.
+- Live-Verbindungen verlieren den Zugriff sofort, wenn ein Team oder eine Datenbank endet.
+- Härtung der Container (schreibgeschützt, ohne Linux-Capabilities, no-new-privileges), zusätzliche Sicherheits-Header, Backups und `.env` nur für root lesbar.
+
 ## 2.0.0 – 03.12.2026
 
 **Update von 1.0:** `sudo bash install.sh` erneut ausführen. Vor dem Update wird automatisch ein

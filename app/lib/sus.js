@@ -17,11 +17,20 @@ const config = require('./config');
 const WORDS = ['apfel', 'birne', 'tiger', 'adler', 'wolke', 'sonne', 'mond', 'stern', 'fluss', 'wald',
   'insel', 'hafen', 'brise', 'kiesel', 'fuchs', 'dachs', 'eule', 'falke', 'koala', 'lachs', 'mango',
   'kiwi', 'gurke', 'tomate', 'kaktus', 'tulpe', 'rose', 'nebel', 'blitz', 'regen', 'welle', 'anker',
-  'segel', 'kompass', 'pixel', 'daten', 'tabelle', 'schluessel', 'index', 'abfrage', 'zeile', 'spalte'];
+  'segel', 'kompass', 'pixel', 'daten', 'tabelle', 'schluessel', 'index', 'abfrage', 'zeile', 'spalte',
+  // ab 2.1 mehr Woerter = deutlich mehr moegliche Passwoerter (Schutz gegen Durchprobieren)
+  'ahorn', 'birke', 'eiche', 'linde', 'tanne', 'buche', 'moos', 'farn', 'kiefer', 'pappel',
+  'biber', 'otter', 'luchs', 'wolf', 'hirsch', 'igel', 'marder', 'robbe', 'wal', 'delfin',
+  'pinguin', 'zebra', 'panda', 'lama', 'kamel', 'papagei', 'rabe', 'specht', 'meise', 'kranich',
+  'gipfel', 'tal', 'quelle', 'bucht', 'strand', 'duene', 'wiese', 'feld', 'garten', 'bruecke',
+  'turm', 'burg', 'leuchte', 'laterne', 'rakete', 'komet', 'planet', 'orbit', 'galaxie', 'nova',
+  'zitrone', 'kirsche', 'pflaume', 'melone', 'beere', 'nuss', 'mais', 'hafer', 'honig', 'zimt',
+  'bit', 'byte', 'cache', 'modul', 'server', 'kabel', 'router', 'skript', 'schleife', 'objekt'];
 
-function randomPassword() {
+// strong = true: vier Teile (fuer Lehrkraft-/Admin-Konten, die mehr Rechte haben)
+function randomPassword(strong) {
   const w = () => WORDS[crypto.randomInt(WORDS.length)];
-  return `${w()}-${w()}-${crypto.randomInt(10, 100)}`;
+  return strong ? `${w()}-${w()}-${w()}-${crypto.randomInt(100, 1000)}` : `${w()}-${w()}-${crypto.randomInt(10, 100)}`;
 }
 
 function randomSecret(n = 32) {
@@ -137,7 +146,7 @@ async function createTeacher(vorname, kuerzel, createdBy) {
   if (!vorname) throw new Error('Vorname fehlt');
   kuerzel = String(kuerzel || '').trim().slice(0, 100) || null;
   const username = await uniqueUsername(vorname);
-  const password = randomPassword();
+  const password = randomPassword(true);
   const dbPassword = randomSecret(32);
   const hash = await bcrypt.hash(password, 10);
   const acct = await createDbAccount(username, dbPassword);
@@ -179,11 +188,14 @@ async function deleteStudent(user) {
   await endSharesForUser(user);
   await dropAllDbs(user.username);
   await adminPool.query('DROP USER IF EXISTS ?@?', [user.db_user, '%']);
+  // Sicherungspunkte gehoeren zu den Datenbanknamen. Ohne Loeschen wuerde ein spaeter angelegtes Konto
+  // mit gleichem Benutzernamen die Sicherungspunkte (und damit Daten) des alten Kontos sehen.
+  await adminPool.query(`DELETE FROM ${M}.db_snapshots WHERE db_name LIKE ?`, [dbPattern(user.username)]);
   await adminPool.query(`DELETE FROM ${M}.users WHERE id = ?`, [user.id]);
 }
 
-async function resetPassword(userId) {
-  const password = randomPassword();
+async function resetPassword(userId, strong) {
+  const password = randomPassword(strong);
   const hash = await bcrypt.hash(password, 10);
   await adminPool.query(`UPDATE ${M}.users SET pw_hash = ? WHERE id = ?`, [hash, userId]);
   await adminPool.query(`DELETE FROM ${M}.sessions WHERE user_id = ?`, [userId]);
@@ -217,7 +229,7 @@ async function repairAccounts() {
 async function ensureAdmin() {
   const [rows] = await adminPool.query(`SELECT id FROM ${M}.users WHERE role = 'admin' LIMIT 1`);
   if (rows.length) return null;
-  const password = config.adminPassword || randomPassword();
+  const password = config.adminPassword || randomPassword(true);
   const hash = await bcrypt.hash(password, 10);
   assertSafeName(config.adminUser);
   const dbPassword = randomSecret(32);

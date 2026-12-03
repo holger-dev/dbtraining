@@ -84,3 +84,4 @@ pre.authored .aseg { border-bottom: 2px solid transparent; border-radius: 2px; }
 }
 @media print { .no-print, .topbar { display: none !important; } }
 .team-card td:first-child, table.list td:first-child .uchip { white-space: nowrap; }
+.grp-pick { display: flex; gap: 8px; flex-wrap: wrap; } .grp-pick select, .grp-pick input { flex: 1 1 200px; }

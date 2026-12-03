@@ -20,6 +20,9 @@ services:
       - --certificatesresolvers.le.acme.httpchallenge.entrypoint=web
       - --log.level=WARN
       - --accesslog=false
+      - --global.sendanonymoususage=false
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "80:80"
       - "443:443"
@@ -42,6 +45,8 @@ services:
       - --max-connections=400
       - --max-allowed-packet=16M
       - --default-time-zone=+00:00
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - db-data:/var/lib/mysql
     healthcheck:
@@ -70,6 +75,16 @@ services:
       TRUST_PROXY: "1"
       MAX_STATEMENT_TIME: ${MAX_STATEMENT_TIME:-10}
       MAX_RESULT_ROWS: ${MAX_RESULT_ROWS:-1000}
+      MAX_DB_MB: ${MAX_DB_MB:-300}
+      MAX_DBS: ${MAX_DBS:-50}
+    # Die App schreibt nichts ins Dateisystem: schreibgeschuetzt, ohne Linux-Capabilities
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     labels:
       - traefik.enable=true
       - traefik.http.routers.sqllabor.rule=Host(`${DOMAIN}`)

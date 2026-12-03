@@ -1,11 +1,11 @@
 ---
 title: So arbeitest du im SQL-Labor
 kapitel: Start
-kurz: Deine Datenbanken, die Beispiel-Datenbanken, der Editor, Import/Export – der Ersatz für XAMPP.
+kurz: Deine Datenbanken, die Beispiel-Datenbanken, der Editor, Import und Export.
 ---
 # So arbeitest du im SQL-Labor
 
-Im Lernfeld 5 hast du bisher XAMPP mit MySQL/MariaDB und HeidiSQL oder phpMyAdmin installiert. Das **SQL-Labor** ersetzt diese Installation: Es läuft im Browser, und du bekommst einen **eigenen, abgeschotteten Datenbankbereich** auf dem Schulserver. Die SQL-Sprache ist dieselbe (MariaDB), alles aus dem Unterricht funktioniert also genauso.
+Das **SQL-Labor** läuft im Browser, du musst nichts installieren. Du bekommst einen **eigenen, abgeschotteten Datenbankbereich** auf dem Schulserver. Als Datenbanksystem dient MariaDB.
 
 ## Deine Datenbanken
 
@@ -23,14 +23,14 @@ USE anna_test;
 
 | Aktion | So geht's |
 |---|---|
-| Alles ausführen | **▶ Ausführen** oder <kbd>Strg</kbd>+<kbd>Enter</kbd> |
-| Nur eine Anweisung ausführen | markieren bzw. Cursor hineinsetzen, dann **▶ Markierung** oder <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Enter</kbd> |
+| Alles ausführen | **:ic-play: Ausführen** oder <kbd>Strg</kbd>+<kbd>Enter</kbd> |
+| Nur eine Anweisung ausführen | markieren bzw. Cursor hineinsetzen, dann **:ic-play: Markierung** oder <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>Enter</kbd> |
 | Tabellen- und Spaltennamen vorschlagen lassen | <kbd>Strg</kbd>+<kbd>Leertaste</kbd> |
 | `SELECT * FROM tabelle` einfügen | in der Tabellenliste links doppelklicken |
 
 Mehrere Anweisungen trennst du mit einem **Semikolon `;`**. Bei einem Fehler stoppt die Ausführung, und du siehst, in welcher **Zeile** er steckt – oft mit einem Tipp, woran es liegt.
 
-**Lernen neben dem Editor:** Du kannst jedes Kapitel auch direkt in der SQL-Ansicht als Lernpanel neben dem Editor öffnen. Bei jedem SQL-Beispiel gibt es dann zwei Knöpfe: **▶ Neuer Tab** öffnet das Beispiel in einem eigenen Tab, **＋ Einfügen** setzt es in deinen aktuellen Tab ein.
+**Lernen neben dem Editor:** Du kannst jedes Kapitel auch direkt in der SQL-Ansicht als Lernpanel neben dem Editor öffnen. Bei jedem SQL-Beispiel gibt es dann zwei Knöpfe: **:ic-play: Neuer Tab** öffnet das Beispiel in einem eigenen Tab, **＋ Einfügen** setzt es in deinen aktuellen Tab ein.
 
 ## Beispiel-Datenbanken
 
@@ -38,9 +38,9 @@ Unter **Beispiele** lädst du mit einem Klick fertige Datenbanken mit Testdaten.
 
 | Datenbank | Worum geht's? | Tabellen |
 |---|---|---|
-| 🎬 **FlixBox** (`…_streaming`) | ein Streamingdienst: Wer schaut welche Serie, wie lange, auf welchem Gerät? | `abos`, `nutzer`, `serien`, `genres`, `serien_genres`, `episoden`, `wiedergaben` |
-| 🛒 **ByteBay** (`…_shop`) | ein Online-Shop: Umsätze, Bestseller, Ladenhüter | `kategorien`, `produkte`, `kunden`, `bestellungen`, `bestellpositionen`, `bewertungen` |
-| 🎮 **E-Sport-Schulliga** (`…_esport`) | Teams aus Berufsschulen spielen Turniere gegeneinander | `spiele`, `teams`, `spieler`, `turniere`, `matches` |
+| :ic-film: **FlixBox** (`…_streaming`) | ein Streamingdienst: Wer schaut welche Serie, wie lange, auf welchem Gerät? | `abos`, `nutzer`, `serien`, `genres`, `serien_genres`, `episoden`, `wiedergaben` |
+| :ic-cart: **ByteBay** (`…_shop`) | ein Online-Shop: Umsätze, Bestseller, Ladenhüter | `kategorien`, `produkte`, `kunden`, `bestellungen`, `bestellpositionen`, `bewertungen` |
+| :ic-game: **E-Sport-Schulliga** (`…_esport`) | Teams aus Berufsschulen spielen Turniere gegeneinander | `spiele`, `teams`, `spieler`, `turniere`, `matches` |
 
 Dazu kommen die Datenbanken aus den Aufgaben des Lernfelds:
 
@@ -56,14 +56,14 @@ Steht in der ersten Zeile eines Beispiels `-- db: streaming`, öffnet es sich au
 SELECT titel, erscheinungsjahr, bewertung FROM serien ORDER BY bewertung DESC;
 ```
 
-## Import und Export (statt HeidiSQL/phpMyAdmin)
+## Import und Export
 
-- **⤓ Export** lädt die ausgewählte Datenbank als `.sql`-Datei herunter (Struktur und Daten). Diese Datei gibst du z. B. im Szenario S4 ab.
-- **⤒ Import** führt eine `.sql`-Datei aus, z. B. einen Export aus HeidiSQL. Steht darin `CREATE DATABASE xyz` oder `USE xyz` mit einem fremden Namen, benennt das SQL-Labor die Datenbank automatisch in **`<benutzername>_xyz`** um. Du musst in der Datei nichts von Hand ersetzen.
+- **:ic-download: Export** lädt die ausgewählte Datenbank als `.sql`-Datei herunter (Struktur und Daten). Diese Datei gibst du z. B. im Szenario S4 ab.
+- **:ic-upload: Import** führt eine `.sql`-Datei aus. Steht darin `CREATE DATABASE xyz` oder `USE xyz` mit einem fremden Namen, benennt das SQL-Labor die Datenbank automatisch in **`<benutzername>_xyz`** um. Du musst in der Datei nichts von Hand ersetzen.
 
 ## Zurücksetzen
 
-Hast du dich „verbaut“? Eine Beispiel-Datenbank lädst du unter *Beispiele* einfach neu. Mit **↺ Alles zurücksetzen** werden alle deine Datenbanken gelöscht, und du startest wieder mit einer leeren `<benutzername>_db`. Einzelne Datenbanken löschst du mit **Löschen**. Exportiere vorher, was du behalten willst – oder lege einen Sicherungspunkt 📸 an.
+Hast du dich „verbaut“? Eine Beispiel-Datenbank lädst du unter *Beispiele* einfach neu. Mit **:ic-reset: Alles zurücksetzen** werden alle deine Datenbanken gelöscht, und du startest wieder mit einer leeren `<benutzername>_db`. Einzelne Datenbanken löschst du mit **Löschen**. Exportiere vorher, was du behalten willst – oder lege einen Sicherungspunkt 📸 an.
 
 > **Gut zu wissen – das sieht deine Lehrkraft:** Deine Lehrkraft kann deine Datenbanken, deine Tabs und deinen kompletten **Verlauf** einsehen – so kann sie dir bei Fehlern gezielt helfen. Im Verlauf steht bei jeder Ausführung auch, **ob das SQL getippt oder eingefügt** (kopiert) wurde. Bei **Teamarbeit** ist sichtbar, **wer welchen Teil** eines gemeinsamen Tabs geschrieben hat.
 >

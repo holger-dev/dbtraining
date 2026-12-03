@@ -100,14 +100,14 @@
           else if (/^\s*alter\s+table/i.test(res.sql)) msg = 'Tabelle geändert.';
           else if (/^\s*drop/i.test(res.sql)) msg = 'Gelöscht.';
           else if (/^\s*use\s/i.test(res.sql)) msg = 'Datenbank gewechselt.';
-          h += `<div class="card res"><div class="res-head"><span class="badge ok">✓ OK</span><span class="badge">Zeile ${res.line}</span><code>${esc(res.sql.split('\n').join(' '))}</code>
+          h += `<div class="card res"><div class="res-head"><span class="badge ok">${Icons.ic('check', 13)} OK</span><span class="badge">Zeile ${res.line}</span><code>${esc(res.sql.split('\n').join(' '))}</code>
             <span class="spacer"></span><span class="muted">${res.ms} ms</span></div><div class="res-body">${msg}
             ${(res.warnings || []).map(w => `<div class="hint">${esc(w)}</div>`).join('')}</div></div>`;
         }
       }
     }
     if (r.error) {
-      h += `<div class="card res err"><div class="res-head"><b>✗ Fehler</b>${r.error.line ? `<span class="badge err">Zeile ${r.error.line}</span>` : ''}
+      h += `<div class="card res err"><div class="res-head"><b>${Icons.ic('fail')} Fehler</b>${r.error.line ? `<span class="badge err">Zeile ${r.error.line}</span>` : ''}
         ${r.error.errno ? `<span class="badge err">#${r.error.errno}</span>` : ''}<span class="spacer"></span></div>
         <div class="res-body"><div><code>${esc(r.error.message)}</code></div>
         ${r.error.sql ? `<div class="muted" style="margin-top:6px;font-size:13px">in: <code>${esc(r.error.sql)}</code></div>` : ''}
@@ -186,6 +186,7 @@
   };
 
   window.addEventListener('DOMContentLoaded', async function init() {
+    window.Icons.hydrate(document);
     const me = await fetch('/api/me').then(r => r.json());
     if (!me.user) { location.replace('/'); return; }
     state.me = me.user; state.version = me.version;

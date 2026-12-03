@@ -7,6 +7,7 @@ const { adminPool, M } = require('./db');
 
 const MAX_DOC = 200000;          // Zeichen pro Dokument
 const HIST_KEEP = 800;           // Operationen im Speicher (fuer Nachholen nach Verbindungsabbruch)
+const HIST_CHARS = 1000000;      // ... aber hoechstens so viele eingefuegte Zeichen (Speicherschutz)
 const VERSION_EVERY_MS = 3 * 60 * 1000;
 const MAX_VERSIONS = 300;
 
@@ -92,7 +93,7 @@ async function loadDoc(id) {
     const st = {
       id, ownerId: d.owner_id, name: d.name, dbName: d.db_name, shared: !!d.shared,
       text: d.content, attr: attrDecode(d.authorship, d.content.length), rev: d.rev,
-      hist: [], histBase: d.rev, dirty: false, timer: null,
+      hist: [], histBase: d.rev, histChars: 0, dirty: false, timer: null,
       versionAt: Date.now(), versionText: d.content, contributors: new Set(),
     };
     const [v] = await adminPool.query(`SELECT content, created_at FROM ${M}.doc_versions WHERE doc_id = ? ORDER BY id DESC LIMIT 1`, [id]);
@@ -151,8 +152,13 @@ function applyOp(st, user, rev, opJson, cid, src) {
   st.rev++;
   st.contributors.add(user.id);
   const src2 = ['typed', 'paste', 'app'].includes(src) ? src : 'typed';
-  st.hist.push({ op, cid: cid || null, user: user.username, uid: user.id, src: src2 });
-  if (st.hist.length > HIST_KEEP) { const n = st.hist.length - HIST_KEEP; st.hist.splice(0, n); st.histBase += n; }
+  const chars = op.ops.reduce((a, o) => a + (typeof o === 'string' ? o.length : 0), 0);
+  st.hist.push({ op, cid: cid || null, user: user.username, uid: user.id, src: src2, chars });
+  st.histChars = (st.histChars || 0) + chars;
+  let n = Math.max(0, st.hist.length - HIST_KEEP);
+  let dropChars = 0; for (let i = 0; i < n; i++) dropChars += st.hist[i].chars || 0;
+  while (n < st.hist.length - 1 && st.histChars - dropChars > HIST_CHARS) { dropChars += st.hist[n].chars || 0; n++; }
+  if (n) { st.hist.splice(0, n); st.histBase += n; st.histChars -= dropChars; }
   scheduleSave(st);
   toDoc(st.id, 'op', { doc: st.id, rev: st.rev, op: op.toJSON(), cid: cid || null, user: user.username, uid: user.id, src: src2 });
   return st.rev;
@@ -178,10 +184,20 @@ function cursor(connId, docId, data) {
   const c = clients.get(connId); if (!c || !c.docs.has(docId)) return;
   toDoc(docId, 'cursor', { doc: docId, conn: connId, username: c.user.username, vorname: c.user.vorname, ...data }, connId);
 }
+// Prueft die Abos eines Kontos erneut (z. B. nach dem Verlassen eines Teams), damit danach keine
+// Aenderungen und Cursor fremder Tabs mehr ankommen. check(docId) -> Promise<boolean>
+async function revalidate(userId, check) {
+  for (const c of [...clients.values()]) {
+    if (c.user.id !== userId || !c.docs.size) continue;
+    const keep = [];
+    for (const d of c.docs) { try { if (await check(d)) keep.push(d); } catch (_) { /* weglassen */ } }
+    if (keep.length !== c.docs.size && clients.get(c.id) === c) subscribe(c.id, keep);
+  }
+}
 function clientUser(connId) { const c = clients.get(connId); return c ? c.user : null; }
 function stats() { return { connections: clients.size, docsLoaded: docs.size }; }
 
 module.exports = {
-  connect, toUser, toDoc, onlineUserIds, subscribe, cursor, clientUser, stats,
+  connect, toUser, toDoc, onlineUserIds, subscribe, revalidate, cursor, clientUser, stats,
   loadDoc, peek, forget, updateMeta, applyOp, replaceText, since, snapshot, save, flushAll, attrDecode, attrEncode,
 };
