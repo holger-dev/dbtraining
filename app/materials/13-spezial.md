@@ -48,10 +48,10 @@ Lege zwei Personen ohne Funktion an (`INSERT INTO Personen (Name, FNr) VALUES ('
 ## NULL-Werte
 
 ```sql
--- db: medikamente
-SELECT * FROM Medikamente WHERE Art IS NULL;       -- Medikamente ohne Art
-SELECT * FROM Medikamente WHERE Art IS NOT NULL;
-SELECT Bezeichnung, IFNULL(Art, '–') AS Art FROM Medikamente;   -- Ersatzwert anzeigen
+-- db: voltgo_lager
+SELECT * FROM Ersatzteile WHERE Art IS NULL;       -- Ersatzteile ohne Art
+SELECT * FROM Ersatzteile WHERE Art IS NOT NULL;
+SELECT Bezeichnung, IFNULL(Art, '–') AS Art FROM Ersatzteile;   -- Ersatzwert anzeigen
 ```
 
 ## Unterabfragen (Subqueries)
@@ -71,10 +71,10 @@ ORDER BY Kurse.TNr;
 > Liefert die Unterabfrage **mehr als einen Wert**, geht `>` nicht mehr – dann `IN (...)`, `> ALL (...)` oder `> ANY (...)` verwenden. Probiere es aus: Es gibt zwei Personen mit dem Namen Meier.
 
 ```sql
--- db: medikamente
--- Medikamente, die teurer sind als der Durchschnitt
-SELECT Bezeichnung, Preis FROM Medikamente
-WHERE Preis > (SELECT AVG(Preis) FROM Medikamente);
+-- db: voltgo_lager
+-- Ersatzteile, die teurer sind als der Durchschnitt
+SELECT Bezeichnung, Preis FROM Ersatzteile
+WHERE Preis > (SELECT AVG(Preis) FROM Ersatzteile);
 
 -- Lieferanten, die noch nie geliefert haben
 SELECT * FROM Lieferanten

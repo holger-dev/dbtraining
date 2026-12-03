@@ -70,7 +70,7 @@ Ein Datensatz, auf den noch andere verweisen, kann nicht gelöscht werden. Zur N
 DELETE FROM nutzer WHERE benutzername = 'pixelpaula';
 ```
 
-Genau das ist übrigens Dr. Rautenbergs „seltsame Meldung beim Löschen eines Patienten“ im Szenario S4. Lösungen:
+Diese Meldung siehst du auch in Aufgabe DB4, wenn du Lieferanten löschen willst, die schon geliefert haben – und im Szenario S4, sobald deine Tabellen Fremdschlüssel haben. Lösungen:
 
 - erst die abhängigen Datensätze löschen (hier die Wiedergaben), dann den Datensatz selbst – oder
 - beim Fremdschlüssel `ON DELETE CASCADE` festlegen, dann löscht MariaDB die abhängigen Datensätze automatisch mit.

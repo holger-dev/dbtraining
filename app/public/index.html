@@ -14,9 +14,9 @@
     <div>
       <h1>Deine eigene Datenbank.<br>Direkt im Browser.</h1>
       <p>Tabellen anlegen, Daten erfassen, Abfragen schreiben – direkt im Browser. Du hast einen eigenen Datenbankbereich, den du jederzeit zurücksetzen kannst.</p>
-      <pre class="hero-code"><span class="c">-- Praxis Dr. Rautenberg</span>
+      <pre class="hero-code"><span class="c">-- VoltGo GmbH</span>
 <span class="k">SELECT</span> PLZ, <span class="k">COUNT</span>(*) <span class="k">AS</span> Anzahl
-<span class="k">FROM</span> patienten
+<span class="k">FROM</span> kunden
 <span class="k">WHERE</span> PLZ <span class="k">LIKE</span> <span class="s">'20%'</span>
 <span class="k">GROUP BY</span> PLZ
 <span class="k">ORDER BY</span> Anzahl <span class="k">DESC</span>;</pre>

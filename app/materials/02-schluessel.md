@@ -28,7 +28,7 @@ kurz: Primärschlüssel, Schlüsselkandidaten, Fremdschlüssel – und wie man e
 
 1. **Autowert** (in MariaDB `AUTO_INCREMENT`): eine ganze Zahl, die beim Einfügen automatisch hochgezählt wird. Lücken durch Löschen werden nicht wieder aufgefüllt. **Die Praxis-Empfehlung.**
 2. **Sprechender Schlüssel**, z. B. `HH_0017` für den 17. Kunden aus Hamburg – man kann etwas ablesen, erzeugt aber Redundanz zum Ort.
-3. **Natürlicher Schlüssel**: ein Attribut, das ohnehin eindeutig ist, z. B. eine E-Mail-Adresse oder der ICD-Code einer Krankheit (`krankheit.KNr` in der Rautenberg-DB aus Szenario S4).
+3. **Natürlicher Schlüssel**: ein Attribut, das ohnehin eindeutig ist, z. B. eine E-Mail-Adresse oder die Scooter-Nummer, die auf jedem E-Scooter klebt (`scooter.ScooterNr` in der VoltGo-Datenbank aus Szenario S4).
 
 **Zusammengesetzte Schlüssel** – Vorsicht: In einer Tabelle `Autoverleih(KundenNr, AutoNr, Ausleihdatum, …)` reicht `KundenNr + AutoNr` nicht, weil derselbe Kunde dasselbe Auto mehrmals leihen kann. Man bräuchte auch noch das Datum – und dieser dreiteilige Schlüssel wandert dann als Fremdschlüssel in jede abhängige Tabelle. Deshalb gilt in der Praxis: **Im Zweifel einen Autowert als Primärschlüssel nehmen.**
 

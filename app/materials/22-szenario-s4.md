@@ -1,62 +1,80 @@
 ---
 title: "Szenario S4: Implementierung, SQL"
 kapitel: Übungen
-kurz: Die Startdatenbank der Praxis Dr. Rautenberg laden, deinen Entwurf umsetzen und exportieren.
+kurz: Die Startdatenbank der VoltGo GmbH laden, deinen Entwurf aus S3 umsetzen und exportieren.
 ---
 # Szenario S4: Implementierung, SQL
 
+Die **VoltGo GmbH** verleiht E-Scooter in Hamburg. Ihre Datenbank hat ein Werkstudent gebaut – mit den Schwächen, die du in Szenario S3 gefunden hast. Jetzt setzt du deinen verbesserten Entwurf um.
+
 ## 1 Startdatenbank laden
 
-Für das Szenario brauchst du die **Startdatenbank der Praxis Dr. Rautenberg** mit den drei Tabellen `patienten`, `diagnose` und `krankheit`. Sie steht nicht in der normalen Liste der Beispiel-Datenbanken – du lädst sie von hier aus. Es gibt zwei Wege:
+Für das Szenario brauchst du die **Startdatenbank der VoltGo GmbH** mit den drei Tabellen `kunden`, `scooter` und `schadensmeldung`. Sie steht nicht in der normalen Liste der Beispiel-Datenbanken – du lädst sie von hier aus.
 
-### Weg A: mit einem Klick (empfohlen)
-
-Öffne das folgende Beispiel mit **:ic-play: Im SQL-Labor öffnen** (bzw. **:ic-play: Neuer Tab** im Lernpanel). Weil in der ersten Zeile `-- db: rautenberg` steht, bietet dir das SQL-Labor an, die Startdatenbank als **`<benutzername>_rautenberg`** zu laden. Danach führst du das Beispiel aus.
+Öffne das folgende Beispiel mit **:ic-play: Im SQL-Labor öffnen** (bzw. **:ic-play: Neuer Tab** im Lernpanel). Weil in der ersten Zeile `-- db: voltgo` steht, bietet dir das SQL-Labor an, die Startdatenbank als **`<benutzername>_voltgo`** zu laden. Danach führst du das Beispiel aus.
 
 ```sql
--- db: rautenberg
+-- db: voltgo
 SHOW TABLES;
-SELECT * FROM patienten;
+SELECT * FROM kunden;
+SELECT * FROM scooter;
+SELECT * FROM schadensmeldung;
 ```
 
-### Weg B: die Datei importieren
-
-Hast du von deiner Lehrkraft die Datei **`S4_rautenberg_start.sql`** bekommen, kannst du sie auch direkt einspielen:
-
-1. Wechsle in die SQL-Ansicht und klicke auf **:ic-upload: Import**.
-2. Wähle die Datei aus. Früher musstest du darin „BS28“ durch deinen Nachnamen ersetzen – **das ist nicht mehr nötig.**
-3. Steht in der Datei z. B. `CREATE DATABASE dr_rautenberg_bs28;` und `USE dr_rautenberg_bs28;`, benennt das SQL-Labor die Datenbank beim Import **automatisch** in **`<benutzername>_dr_rautenberg_bs28`** um (fremde Datenbanknamen bekommen immer dein Präfix `<benutzername>_`). Die Meldung nach dem Import zeigt dir den neuen Namen.
-4. Wähle die neue Datenbank links aus – fertig.
-
-> Beide Wege führen zu denselben Tabellen und Daten. Entscheide dich für **einen** – sonst arbeitest du später versehentlich in zwei verschiedenen Datenbanken.
+> Hast du von deiner Lehrkraft stattdessen eine `.sql`-Datei bekommen, spielst du sie mit **:ic-upload: Import** ein. Fremde Datenbanknamen in der Datei bekommen automatisch dein Präfix `<benutzername>_`. Entscheide dich für **einen** Weg – sonst arbeitest du später versehentlich in zwei verschiedenen Datenbanken.
 
 ## 2 Implementiere deinen Entwurf
 
-- Implementiere alle Änderungen gemäß deinem Datenbankentwurf aus dem Szenario **S3** (`CREATE TABLE`, `ALTER TABLE`, Fremdschlüssel).
+- Setze alle Änderungen aus deinem Datenbankentwurf aus Szenario **S3** um (`CREATE TABLE`, `ALTER TABLE`, Fremdschlüssel).
+- **Übernimm die vorhandenen Daten.** Es darf kein Kunde und keine Schadensmeldung verloren gehen. Tipp: `INSERT INTO neue_tabelle (…) SELECT … FROM alte_tabelle;`
 - Lege für neue Tabellen **mindestens 3 Datensätze** an.
 - Sind neue Beziehungen entstanden, gib die Daten für die Fremdschlüssel ein und **teste** die Eingaben (auch absichtlich falsche – meldet MariaDB einen Fremdschlüsselfehler?).
 - **Exportiere** die gesamte Datenbank als SQL-Datei: Datenbank links auswählen → **:ic-download: Export**. Diese Datei gibst du ab.
 
+> **Vorher sichern:** Lege vor großen Umbauten einen Sicherungspunkt (:ic-snap:) an. Geht etwas schief, stellst du ihn mit einem Klick wieder her.
+
 ## 3 Arbeite mit deiner Datenbank
 
-**3.1** Dr. Rautenberg wünscht sich eine Auswertung nach Postleitzahlbezirk: eine Liste der **Anzahl seiner Patient:innen in den Postleitzahlbezirken 20 und 21**, sortiert nach der Anzahl. Mit den Testdaten sieht das im Prototyp so aus:
+Die Ergebnisse unten gelten für den überarbeiteten Entwurf mit übernommenen Daten: Die Adresse ist in Straße, PLZ und Ort aufgeteilt, die Telefonnummer ist Text (`VARCHAR`) im Format 040…, und „Schmidt2, Lena“ ist eine eigene Person.
+
+**3.1** Die Geschäftsführung wünscht sich eine Auswertung nach Postleitzahlbezirk: eine Liste der **Anzahl der Kundinnen und Kunden in den Postleitzahlbezirken 20 und 21**, sortiert nach der Anzahl.
 
 | PLZ | Anzahl pro Postleitzahlbereich |
 |---|---|
-| 20144 | 1 |
-| 21031 | 1 |
-| 20146 | 1 |
-| 20355 | 1 |
-| 20249 | 2 |
-| 20095 | 2 |
-| 20357 | 2 |
+| 20144 | 2 |
+| 21029 | 2 |
+| 20146 | 3 |
+| 20249 | 3 |
+| 21073 | 3 |
+| 20259 | 4 |
+| 20357 | 5 |
 
-**3.2** Für die Nachverfolgung möchte Dr. Rautenberg eine **Telefonliste**: Er gibt nur die Krankheit im Klartext ein und bekommt die Patient:innen, bei denen diese Krankheit diagnostiziert wurde. *„Das geht doch, oder?“*
+**3.2** Für Rückfragen möchte die Werkstatt eine **Telefonliste**: Sie gibt nur den Schaden im Klartext ein (z. B. „Bremse ohne Wirkung“) und bekommt die Kundinnen und Kunden, die diesen Schaden gemeldet haben.
 
-**3.3** In einem zweiten Gespräch stellt sich heraus, dass die Nachverfolgungen erst **seit 2015** eingeführt wurden. *„Das ist doch ein Klacks für Sie!“*
+| Nachname | Vorname | Telefon |
+|---|---|---|
+| Celik | Can | 0405555941 |
+| Dittmer | Lukas | 0405557275 |
+| Ivanova | Nina | 0405556011 |
+| Kowalski | Marta | 0405553623 |
+| Lange | Finn | 0405555440 |
+| Martens | Felix | 0405555283 |
+| Nowak | Agnieszka | 0405554426 |
+| Öztürk | Elif | 0405551660 |
+| Schmidt | Lena | 0405559004 |
+| Wagner | Emma | 0405551678 |
 
-> **Anmerkung:** Das Arbeiten mit medizinischen Datenbeständen setzt eine hohe Vertraulichkeit und Verschwiegenheit voraus. Die Daten hier sind erfunden.
+**3.3** In einem zweiten Gespräch stellt sich heraus, dass nur Meldungen **seit dem 01.01.2025** zählen sollen.
 
-> **Neu anfangen?** Lösche deine Rautenberg-Datenbank (links **Löschen**) und lade sie wie oben beschrieben neu – oder stelle einen Sicherungspunkt (:ic-snap:) wieder her, den du vorher angelegt hast. Exportiere vorher deinen Stand!
+| Nachname | Vorname | Telefon |
+|---|---|---|
+| Kowalski | Marta | 0405553623 |
+| Martens | Felix | 0405555283 |
+| Öztürk | Elif | 0405551660 |
+| Schmidt | Lena | 0405559004 |
+
+> **Anmerkung:** Alle Personen und Daten sind erfunden. Mit echten Kundendaten müsstest du vertraulich umgehen.
+
+> **Neu anfangen?** Lösche deine VoltGo-Datenbank (links **Löschen**) und lade sie wie oben beschrieben neu – oder stelle einen Sicherungspunkt wieder her. Exportiere vorher deinen Stand!
 
 > **Zu zweit arbeiten?** Teile die Datenbank über **:ic-team: Team** mit deiner Partnerin oder deinem Partner (siehe [Gemeinsam arbeiten](#/lernen/00-teamarbeit)). Jede:r gibt trotzdem einen eigenen Export ab, wenn deine Lehrkraft das so möchte.

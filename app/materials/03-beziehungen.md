@@ -48,7 +48,7 @@ Das Ergebnis (1 oder n bzw. m) schreibst du an die Seite der *gezählten* Tabell
 <details><summary>Wohnung – Haus</summary>n:1 – ein Haus besteht aus mehreren Wohnungen.</details>
 <details><summary>Serie – Genre (FlixBox)</summary>m:n – eine Serie kann mehrere Genres haben (Krimi <em>und</em> Thriller), ein Genre gehört zu vielen Serien. Aufgelöst über die Zwischentabelle <code>serien_genres</code> mit den Fremdschlüsseln <code>serie_id</code> und <code>genre_id</code>.</details>
 <details><summary>Nutzer:in – Abo (FlixBox)</summary>n:1 – jede:r Nutzer:in hat genau ein Abo-Modell, ein Abo-Modell (z. B. „Premium“) haben viele. Fremdschlüssel <code>abo_id</code> in <code>nutzer</code>.</details>
-<details><summary>Patient – Krankheit (Praxis Dr. Rautenberg)</summary>m:n – aufgelöst über die Tabelle <code>diagnose</code> mit den Fremdschlüsseln <code>PNr</code> und <code>KNr</code>.</details>
+<details><summary>Kunde – Scooter (VoltGo, Schadensmeldungen)</summary>m:n – eine Kundin meldet Schäden an vielen Scootern, ein Scooter bekommt Meldungen von vielen Kund:innen. Aufgelöst über die Tabelle <code>schadensmeldung</code> mit je einem Fremdschlüssel auf Kunde und Scooter.</details>
 
 ## Beziehungen in der Datenbank ansehen
 

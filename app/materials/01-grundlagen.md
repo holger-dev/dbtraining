@@ -22,7 +22,7 @@ Ein **Datenbanksystem (DBS)** besteht aus
 
 > **DBS = DB + DBMS**
 
-Benutzt wird das System über **Anwendungssoftware**: ein Webshop wie ByteBay, die App eines Streamingdienstes wie FlixBox, eine Praxissoftware wie bei Dr. Rautenberg – oder hier das SQL-Labor. Das DBMS in diesem Kurs ist **MariaDB** (ein Abkömmling von MySQL, wie in XAMPP).
+Benutzt wird das System über **Anwendungssoftware**: ein Webshop wie ByteBay, die App eines Streamingdienstes wie FlixBox, die Verleih-App der VoltGo GmbH – oder hier das SQL-Labor. Das DBMS in diesem Kurs ist **MariaDB** (ein Abkömmling von MySQL).
 
 ## Datenbankmodelle
 

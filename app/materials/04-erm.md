@@ -34,17 +34,17 @@ Das **Entity-Relationship-Modell** beschreibt einen Ausschnitt der realen Welt s
 4. Mit den **Ableitungsregeln** in ein Tabellenmodell überführen (nächstes Kapitel).
 5. Tabellen auf Redundanzen prüfen (**Normalisierung**).
 
-## Beispiel: Medikamentenlieferungen (Aufgabe DB4)
+## Beispiel: VoltGo-Ersatzteillager (Aufgabe DB4)
 
 | Tabelle | Attribute (PK fett, FK *kursiv*) |
 |---|---|
-| Aerzte | **ANr**, Name, Vorname, EMail |
+| Mechaniker | **MeNr**, Name, Vorname, EMail |
 | Lieferanten | **LaNr**, Name, Strasse, PLZ, Ort |
-| Lieferungen | **LiNr**, Datum, *ANr*, *LaNr* |
-| Lieferpositionen | **LPNr**, *LiNr*, *MNr*, Menge |
-| Medikamente | **MNr**, Bezeichnung, Preis, Lagerbestand, Art |
+| Lieferungen | **LiNr**, Datum, *MeNr*, *LaNr* |
+| Lieferpositionen | **LPNr**, *LiNr*, *ETNr*, Menge |
+| Ersatzteile | **ETNr**, Bezeichnung, Preis, Lagerbestand, Art |
 
-Beziehungen: Aerzte 1:n Lieferungen, Lieferanten 1:n Lieferungen, Lieferungen 1:n Lieferpositionen, Medikamente 1:n Lieferpositionen. Lieferungen und Medikamente stehen also in einer **m:n-Beziehung**, die über **Lieferpositionen** aufgelöst ist.
+Beziehungen: Mechaniker 1:n Lieferungen, Lieferanten 1:n Lieferungen, Lieferungen 1:n Lieferpositionen, Ersatzteile 1:n Lieferpositionen. Lieferungen und Ersatzteile stehen also in einer **m:n-Beziehung**, die über **Lieferpositionen** aufgelöst ist.
 
 ## Beispiel: Die E-Sport-Schulliga
 

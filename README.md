@@ -123,8 +123,8 @@ Admin und Lehrkräfte haben zusätzlich alle Funktionen der SuS (eigener Datenba
 Szenario S4 und Spickzettel.
 
 ### Beispiel-Datenbanken
-FlixBox (Streamingdienst), ByteBay (Online-Shop), E-Sport-Schulliga, Medikamentenlieferungen (DB4),
-Fortbildungsdatenbank und die Startdatenbank für Szenario S4.
+FlixBox (Streamingdienst), ByteBay (Online-Shop), E-Sport-Schulliga, VoltGo – Ersatzteillager (DB4),
+Fortbildungsdatenbank und die VoltGo-Startdatenbank für Szenario S4.
 
 ---
 

@@ -85,9 +85,9 @@ LIMIT 3;
 ## Rechnen und Funktionen
 
 ```sql
--- db: medikamente
+-- db: voltgo_lager
 SELECT Bezeichnung, Preis, Preis * 1.19 AS Brutto, ROUND(Preis * Lagerbestand, 2) AS Lagerwert
-FROM Medikamente;
+FROM Ersatzteile;
 
 SELECT LiNr, Datum, YEAR(Datum) AS Jahr, MONTH(Datum) AS Monat
 FROM Lieferungen

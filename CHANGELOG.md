@@ -1,5 +1,16 @@
 # Änderungen
 
+## 2.2.0 – 03.12.2026
+
+**Update von 2.x:** `sudo bash install.sh` erneut ausführen. Vorher wird automatisch ein Backup angelegt; Konten und alle Datenbanken bleiben unverändert – auch vorhandene `…_medikamente`- und `…_rautenberg`-Datenbanken.
+
+### Lernfeld 5 mit VoltGo statt Arztpraxis
+- Neue Beispiel-Datenbank **VoltGo – Ersatzteillager (Aufgabe DB4)** (`…_voltgo_lager`): Mechaniker, Lieferanten, Lieferungen, Lieferpositionen, Ersatzteile. Lieferungen liegen immer im aktuellen Jahr.
+- Neue Startdatenbank für **Szenario S4** (`…_voltgo`): kunden, scooter, schadensmeldung – absichtlich mit den Schwächen aus S3. Nur über die S4-Seite ladbar (`-- db: voltgo`).
+- Lernseiten „Aufgabe DB4“ und „Szenario S4“ auf VoltGo umgestellt, inkl. erwarteter Ergebnisse für 3.1–3.3.
+- Beispiele in den Kapiteln ERM, Normalisierung, SELECT, JOIN und Spezialabfragen nutzen jetzt das Ersatzteillager.
+- Vorlagen „Medikamentenlieferungen“ und „Praxis Dr. Rautenberg“ entfernt.
+
 ## 2.1.0 – 03.12.2026
 
 **Update von 2.0:** `sudo bash install.sh` erneut ausführen. Vorher wird automatisch ein Backup aller

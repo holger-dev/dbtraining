@@ -8,12 +8,12 @@
   { "id": "esport", "file": "esport.sql", "icon": "game", "title": "E-Sport-Schulliga",
     "tags": ["Selbstbezug", "CASE", "NULL", "Rangliste"],
     "description": "Teams, Spieler:innen, Spiele, Turniere und Matches. Tabellenstände berechnen und Teams zweimal joinen." },
-  { "id": "medikamente", "file": "medikamente.sql", "icon": "pill", "title": "Medikamentenlieferungen (Aufgabe DB4)",
+  { "id": "voltgo_lager", "file": "voltgo_lager.sql", "icon": "package", "title": "VoltGo – Ersatzteillager (Aufgabe DB4)",
     "tags": ["LF5", "DB4"],
-    "description": "Aerzte, Lieferanten, Lieferungen, Lieferpositionen, Medikamente – passend zu Aufgabe DB4.2 im Lernfeld." },
+    "description": "Mechaniker, Lieferanten, Lieferungen, Lieferpositionen, Ersatzteile – passend zu Aufgabe DB4.2 im Lernfeld." },
   { "id": "fortbildung", "file": "fortbildung.sql", "icon": "learn", "title": "Fortbildungsdatenbank (Infothek)",
     "tags": ["LF5", "Übungen"],
     "description": "Personen, Funktionen, Themen, Kurse, Kursbesuche – für die Übungen „Abfragen“ und „spezielle Abfragen“." },
-  { "id": "rautenberg", "file": "rautenberg.sql", "hidden": true, "icon": "health", "title": "Startdatenbank Szenario S4",
-    "description": "Nur über die Szenario-S4-Seite erreichbar." }
+  { "id": "voltgo", "file": "voltgo.sql", "hidden": true, "icon": "db", "title": "Startdatenbank Szenario S4",
+    "description": "VoltGo GmbH: kunden, scooter, schadensmeldung. Nur über die Szenario-S4-Seite erreichbar." }
 ]

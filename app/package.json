@@ -1,6 +1,6 @@
 {
   "name": "sql-labor",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "SQL-Lernserver für Lernfeld 5 (ersetzt XAMPP)",
   "main": "server.js",
   "scripts": {

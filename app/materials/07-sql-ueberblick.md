@@ -45,7 +45,7 @@ DESCRIBE abos;                  -- Datentypen der Tabelle ansehen: DECIMAL, ENUM
 SHOW CREATE TABLE wiedergaben;  -- die komplette CREATE-Anweisung mit Fremdschlüsseln
 ```
 
-> **Achtung PLZ:** Eine Postleitzahl ist keine Zahl, mit der man rechnet. Wird sie als Zahl (`INT`, `MEDIUMINT`) gespeichert, gehen führende Nullen verloren: `01067` wird zu `1067`. Genau dieses Problem schildert Dr. Rautenberg im Szenario S4. Im Shop ByteBay ist die PLZ deshalb als `CHAR(5)` gespeichert:
+> **Achtung PLZ:** Eine Postleitzahl ist keine Zahl, mit der man rechnet. Wird sie als Zahl (`INT`, `MEDIUMINT`) gespeichert, gehen führende Nullen verloren: `01067` wird zu `1067`. Ein ähnliches Problem steckt im Szenario S4 in der Telefonnummer der VoltGo-Kund:innen: Als `BIGINT` gespeichert, fehlt die führende Null. Im Shop ByteBay ist die PLZ deshalb als `CHAR(5)` gespeichert:
 
 ```sql
 -- db: shop

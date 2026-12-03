@@ -65,7 +65,7 @@ ALTER TABLE aerzte DROP Tel;                                -- Spalte löschen
 ALTER TABLE aerzte ADD INDEX idx_name (Name);               -- Index für schnelle Suche
 ```
 
-Ein Fremdschlüssel lässt sich auch nachträglich ergänzen – z. B. im Szenario S4, wenn du die Rautenberg-Datenbank um neue Tabellen erweiterst. Hier bekommt jede Sprechstunde einen Raum:
+Ein Fremdschlüssel lässt sich auch nachträglich ergänzen – z. B. im Szenario S4, wenn du die VoltGo-Datenbank um neue Tabellen erweiterst. Hier bekommt jede Sprechstunde einen Raum:
 
 ```sql
 CREATE TABLE raeume (

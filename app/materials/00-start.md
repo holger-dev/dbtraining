@@ -44,9 +44,9 @@ Unter **Beispiele** lädst du mit einem Klick fertige Datenbanken mit Testdaten.
 
 Dazu kommen die Datenbanken aus den Aufgaben des Lernfelds:
 
-- **Medikamentenlieferungen** (`…_medikamente`) – für [Aufgabe DB4](#/lernen/21-aufgabe-db4),
+- **VoltGo – Ersatzteillager** (`…_voltgo_lager`) – für [Aufgabe DB4](#/lernen/21-aufgabe-db4),
 - **Fortbildungsdatenbank** (`…_fortbildung`) – für die [Übungen zu Abfragen](#/lernen/20-uebung-abfragen),
-- **Praxis Dr. Rautenberg** (`…_rautenberg`) – die Startdatenbank für das [Szenario S4](#/lernen/22-szenario-s4). Du lädst sie direkt von der S4-Seite aus.
+- **VoltGo – Startdatenbank** (`…_voltgo`) – für das [Szenario S4](#/lernen/22-szenario-s4). Du lädst sie direkt von der S4-Seite aus.
 
 Steht in der ersten Zeile eines Beispiels `-- db: streaming`, öffnet es sich automatisch in deiner FlixBox-Datenbank. Hast du sie noch nicht, bietet dir das SQL-Labor an, sie zu laden.
 

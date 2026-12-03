@@ -35,22 +35,22 @@ Abhilfe schaffen neue Spalten, neue Zeilen und vor allem **neue Tabellen mit Bez
 
 ## Beispiel aus DB3: Lieferantenpreise aus Excel
 
-Dr. Rautenberg pflegte die Lieferantenpreise in einer Excel-Tabelle – pro Zeile ein Lieferant mit allen Medikamenten und Preisen nebeneinander. Probleme: Ändert sich die Adresse eines Lieferanten, muss sie mehrfach geändert werden; ein neues Medikament braucht eine neue Spalte; leere Zellen, wo ein Lieferant ein Medikament nicht führt.
+Die Werkstatt der VoltGo GmbH pflegte die Lieferantenpreise in einer Excel-Tabelle – pro Zeile ein Lieferant mit allen Ersatzteilen und Preisen nebeneinander. Probleme: Ändert sich die Adresse eines Lieferanten, muss sie mehrfach geändert werden; ein neues Ersatzteil braucht eine neue Spalte; leere Zellen, wo ein Lieferant ein Ersatzteil nicht führt.
 
 Besser: drei Tabellen.
 
 ```sql
 CREATE TABLE lieferant (LaNr INT AUTO_INCREMENT PRIMARY KEY, Name VARCHAR(80), Ort VARCHAR(50));
-CREATE TABLE medikament (MNr INT AUTO_INCREMENT PRIMARY KEY, Bezeichnung VARCHAR(80));
+CREATE TABLE ersatzteil (ETNr INT AUTO_INCREMENT PRIMARY KEY, Bezeichnung VARCHAR(80));
 -- m:n-Zwischentabelle mit dem Attribut, das nur für die Kombination gilt: dem Preis
 CREATE TABLE lieferantenpreis (
   Nr    INT AUTO_INCREMENT PRIMARY KEY,
   LaNr  INT NOT NULL,
-  MNr   INT NOT NULL,
+  ETNr  INT NOT NULL,
   Preis DECIMAL(8,2) NOT NULL,
-  UNIQUE (LaNr, MNr),
+  UNIQUE (LaNr, ETNr),
   FOREIGN KEY (LaNr) REFERENCES lieferant(LaNr),
-  FOREIGN KEY (MNr)  REFERENCES medikament(MNr)
+  FOREIGN KEY (ETNr) REFERENCES ersatzteil(ETNr)
 );
 ```
 

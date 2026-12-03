@@ -64,12 +64,14 @@ Jeder Vergleich mit `NULL` (`=`, `<`, `>` …) ist **unbekannt** und damit nie w
 ## Mehr als zwei Tabellen
 
 ```sql
--- db: medikamente
--- Lieferungen des Arztes 17 mit vollständigem Namen (Aufgabe DB4.2)
-SELECT CONCAT(a.Vorname, ' ', a.Name) AS Arzt, l.LiNr, l.Datum
+-- db: voltgo_lager
+-- Wer hat welches Ersatzteil von welchem Lieferanten bekommen? Vier Tabellen verknüpft
+SELECT l.LiNr, l.Datum, la.Name AS Lieferant, e.Bezeichnung, lp.Menge
 FROM Lieferungen AS l
-JOIN Aerzte AS a ON a.ANr = l.ANr
-WHERE a.ANr = 17;
+JOIN Lieferanten AS la ON la.LaNr = l.LaNr
+JOIN Lieferpositionen AS lp ON lp.LiNr = l.LiNr
+JOIN Ersatzteile AS e ON e.ETNr = lp.ETNr
+ORDER BY l.Datum, l.LiNr;
 ```
 
 ```sql
